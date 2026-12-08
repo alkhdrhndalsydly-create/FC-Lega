@@ -92,43 +92,43 @@
   }
  ],
  "matches": [],
- "rev": 302,
+ "rev": 338,
  "players": [
   {
    "id": "t50uc50",
    "n": "Eyad",
    "t": "fask171",
-   "g": 6
+   "g": 0
   },
   {
    "id": "59wkui3",
    "n": "Mostafa",
    "t": "9qkwvhd",
-   "g": 7
+   "g": 1
   },
   {
    "id": "vt4wa8p",
    "n": "Yaseen",
    "t": "79kjctn",
-   "g": 7
+   "g": 1
   },
   {
    "id": "b3c8u10",
    "n": "Malik",
    "t": "uezhk6n",
-   "g": 7
+   "g": 1
   },
   {
    "id": "witw3f3",
    "n": "Waleed",
    "t": "zxn3mo5",
-   "g": 7
+   "g": 1
   },
   {
    "id": "pxcx8d0",
    "n": "Adam",
    "t": "fm3evxa",
-   "g": 6
+   "g": 0
   }
  ]
 }

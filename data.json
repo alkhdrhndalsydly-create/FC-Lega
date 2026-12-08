@@ -92,7 +92,7 @@
   }
  ],
  "matches": [],
- "rev": 192,
+ "rev": 193,
  "players": [
   {
    "id": "t50uc50",
@@ -123,6 +123,12 @@
    "n": "Waleed",
    "t": "zxn3mo5",
    "g": 11
+  },
+  {
+   "id": "pxcx8d0",
+   "n": "Adam",
+   "t": "fm3evxa",
+   "g": 0
   }
  ]
 }

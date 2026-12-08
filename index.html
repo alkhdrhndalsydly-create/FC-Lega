@@ -105,7 +105,7 @@ const tm=id=>S.teams.find(t=>t.id===id);
 const played=x=>Number.isInteger(x.s1)&&Number.isInteger(x.s2);
 const num=v=>Number.isFinite(+v)?Math.trunc(+v):0;
 
-function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.i);toast.i=setTimeout(()=>t.hidden=true,3200)}
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.i);toast.i=setTimeout(()=>t.hidden=true,7000)}
 
 function standings(g){
   const m={};
@@ -216,19 +216,39 @@ function commit(){
   try{sessionStorage.setItem('fc27st',JSON.stringify({tab,full,mg}))}catch(e){}
   clearTimeout(pub);pub=setTimeout(doPub,800);
 }
+const normRepo=s=>String(s).trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,'');
 async function doPub(){
   const c=CF();
-  if(!c.repo||!c.token){pending=false;toast('اتحفظ على جهازك بس. اضبط إعدادات النشر ⚙ عشان يظهر للكل');return}
-  const u='https://api.github.com/repos/'+c.repo+'/contents/data.json';
+  if(!c.repo||!c.token){pending=false;toast('اتحفظ على جهازك بس. اضغط ⚙ واكتب المستودع والتوكن');return}
+  const u='https://api.github.com/repos/'+normRepo(c.repo)+'/contents/data.json';
   const h={Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'};
+  const fail=async r=>{const j=await r.json().catch(()=>({}));const er=new Error(r.status);er.m=j.message||'';throw er};
   try{
     let sha;const g=await fetch(u,{headers:h});
-    if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error(g.status);
+    if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)await fail(g);
     const body={message:'update data',content:btoa(unescape(encodeURIComponent(JSON.stringify(S,null,1)))),sha};
     const r=await fetch(u,{method:'PUT',headers:h,body:JSON.stringify(body)});
-    if(!r.ok)throw new Error(r.status);
+    if(!r.ok)await fail(r);
     pending=false;toast('تم الحفظ ✓ وهيظهر للكل بعد دقيقة تقريبًا');
-  }catch(e){pending=false;toast('تعذر النشر على GitHub. راجع الإعدادات. النسخة محفوظة على جهازك')}
+  }catch(e){
+    pending=false;
+    const m={401:'التوكن غلط أو منتهي',403:'التوكن معندوش صلاحية Contents: Read and write',404:'اسم المستودع غلط أو التوكن مش مضاف عليه',409:'تعارض، عدّل تاني',422:'مشكلة في الملف، حاول تاني'};
+    toast('تعذر النشر ('+e.message+'): '+(m[e.message]||'تأكد من الإنترنت')+(e.m?' — '+e.m:'')+'. النسخة محفوظة على جهازك');
+  }
+}
+async function testGH(c){
+  if(!c.repo||!c.token)return '❌ اكتب اسم المستودع والتوكن الأول';
+  const h={Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'};
+  try{
+    const r=await fetch('https://api.github.com/repos/'+c.repo,{headers:h});
+    if(r.status===401)return '❌ التوكن غلط أو منتهي. اعمل توكن جديد وانسخه كامل';
+    if(r.status===404)return '❌ مش لاقي المستودع. اتأكد إن الاسم بالشكل اسمك/اسم-المستودع، وإن التوكن مضاف على المستودع ده';
+    if(!r.ok)return '❌ GitHub رد بخطأ '+r.status;
+    const d=await fetch('https://api.github.com/repos/'+c.repo+'/contents/data.json',{headers:h});
+    if(d.status===404)return '✅ التوكن والمستودع تمام. ملف data.json هيتعمل أول ما تحفظ.';
+    if(d.ok)return '✅ تمام. الاتصال شغال. لو الحفظ فشل بعدين يبقى Contents مش على Read and write.';
+    return '❌ مشكلة في صلاحية Contents ('+d.status+'). خليها Read and write';
+  }catch(e){return '❌ مفيش اتصال بالإنترنت'}
 }
 async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function login(silent){
@@ -256,8 +276,13 @@ document.addEventListener('click',async e=>{
   else if(a==='logout'){admin=false;try{sessionStorage.removeItem('adm')}catch(e){}$('login').hidden=false;render()}
   else if(!admin)return;
   else if(a==='close'){$('sheet').hidden=true;$('sheet').innerHTML=''}
-  else if(a==='cfg'){const c=CF();$('sheet').innerHTML=`<div class="box"><h2>إعدادات النشر على GitHub</h2><label class="fl" for="gr">المستودع (user/repo)</label><input type="text" id="gr" dir="ltr" value="${esc(c.repo||'')}" placeholder="username/fc27-league"><label class="fl" for="gt">التوكن (Fine-grained، صلاحية Contents: Read and write)</label><input type="password" id="gt" dir="ltr" value="${esc(c.token||'')}"><p class="hint">التوكن بيتحفظ في متصفحك بس، مش في الكود.</p><div class="form" style="padding:14px 0 0"><button class="btn" data-act="savecfg">حفظ</button><button class="btn g" data-act="dl">تنزيل data.json</button><button class="btn g" data-act="close">إغلاق</button></div></div>`;$('sheet').hidden=false}
-  else if(a==='savecfg'){try{localStorage.setItem('fc27-gh',JSON.stringify({repo:$('gr').value.trim(),token:$('gt').value.trim()}))}catch(e){}$('sheet').hidden=true;$('sheet').innerHTML='';toast('تم حفظ الإعدادات');commit()}
+  else if(a==='cfg'){const c=CF();$('sheet').innerHTML=`<div class="box"><h2>إعدادات النشر على GitHub</h2><label class="fl" for="gr">المستودع (user/repo)</label><input type="text" id="gr" dir="ltr" value="${esc(c.repo||'')}" placeholder="username/fc27-league"><label class="fl" for="gt">التوكن (Fine-grained، صلاحية Contents: Read and write)</label><input type="password" id="gt" dir="ltr" value="${esc(c.token||'')}"><p class="hint">التوكن بيتحفظ في متصفحك بس، مش في الكود.</p><div id="gs" class="hint" style="min-height:20px;font-size:13px"></div><div class="form" style="padding:14px 0 0"><button class="btn" data-act="savecfg">حفظ</button><button class="btn g" data-act="test">اختبار الاتصال</button><button class="btn g" data-act="dl">تنزيل data.json</button><button class="btn g" data-act="close">إغلاق</button></div></div>`;$('sheet').hidden=false}
+  else if(a==='savecfg'){try{localStorage.setItem('fc27-gh',JSON.stringify({repo:normRepo($('gr').value),token:$('gt').value.trim()}))}catch(e){}$('sheet').hidden=true;$('sheet').innerHTML='';toast('تم حفظ الإعدادات');commit()}
+  else if(a==='test'){
+    const c={repo:normRepo($('gr').value),token:$('gt').value.trim()};
+    try{localStorage.setItem('fc27-gh',JSON.stringify(c))}catch(x){}
+    $('gs').textContent='جاري الاختبار…';$('gs').textContent=await testGH(c);
+  }
   else if(a==='dl'){const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='data.json';l.click()}
   else if(a==='save'){
     const n=$('tn').value.trim();if(!n){toast('اكتب اسم الفريق');return}

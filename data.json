@@ -92,7 +92,7 @@
   }
  ],
  "matches": [],
- "rev": 122,
+ "rev": 123,
  "players": [
   {
    "id": "t50uc50",
@@ -111,6 +111,12 @@
    "n": "Yaseen",
    "t": "79kjctn",
    "g": 8
+  },
+  {
+   "id": "b3c8u10",
+   "n": "Malik",
+   "t": "uezhk6n",
+   "g": 0
   }
  ]
 }

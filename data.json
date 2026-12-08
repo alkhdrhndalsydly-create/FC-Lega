@@ -92,14 +92,8 @@
   }
  ],
  "matches": [],
- "rev": 92,
+ "rev": 102,
  "players": [
-  {
-   "id": "trelyfx",
-   "n": "Yaseen",
-   "t": "79kjctn",
-   "g": 8
-  },
   {
    "id": "t50uc50",
    "n": "Eyad",
@@ -110,7 +104,7 @@
    "id": "59wkui3",
    "n": "Mostafa",
    "t": "9qkwvhd",
-   "g": 1
+   "g": 9
   }
  ]
 }

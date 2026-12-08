@@ -73,6 +73,7 @@ nav button span{font-size:20px;line-height:1.1}nav button.on{background:#383838;
   <button data-tab="matches"><span>⚽</span>المباريات</button>
   <button data-tab="table"><span>🏆</span>الجدول</button>
   <button data-tab="teams"><span>👥</span>الفرق</button>
+  <button data-tab="scorers"><span>🥇</span>الهدافين</button>
 </div></nav>
 
 <div id="login"><div class="box">
@@ -174,10 +175,28 @@ function vTeams(){
   return h;
 }
 
+function vScorers(){
+  let h='';
+  if(admin){
+    if(!S.teams.length)return '<div class="empty">ضيف فرق الأول من تبويب «الفرق».</div>';
+    const opt=S.teams.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('');
+    h+=`<div class="card"><h3>إضافة لاعب</h3><div class="form"><input id="pn" placeholder="اسم اللاعب" maxlength="24" style="flex:2 1 140px"><select id="pt" aria-label="الفريق">${opt}</select><button class="btn" data-act="addp">إضافة</button></div></div>`;
+  }
+  const ps=[...S.players].sort((a,b)=>b.g-a.g||a.n.localeCompare(b.n,'ar'));
+  if(!ps.length)return h+'<div class="empty">لسه مفيش هدافين.</div>';
+  h+='<div class="card"><h3>قائمة الهدافين</h3><div class="row hd"><span class="rk"></span><span class="bd" style="visibility:hidden"></span><span class="nm"></span><span class="c p">أهداف</span></div>';
+  ps.forEach((p,i)=>{
+    const t=tm(p.t);
+    h+=`<div class="row ${i<3?'q':''}"><span class="rk">${i+1}</span>${t?badge(t):'<span class="bd" style="background:#333">?</span>'}<span class="nm">${esc(p.n)}<small style="color:var(--mu)"> · ${t?esc(t.n):''}</small></span>${admin?`<button class="x" style="color:var(--tx)" data-pg="${p.id}:-1" aria-label="نقص هدف">−</button>`:''}<span class="c p">${p.g}</span>${admin?`<button class="x" style="color:var(--gr)" data-pg="${p.id}:1" aria-label="زود هدف">＋</button><button class="x" data-del="p:${p.id}" aria-label="حذف اللاعب">✕</button>`:''}</div>`;
+  });
+  return h+'</div>';
+}
+
 function render(){
-  $('v').innerHTML={table:vTable,matches:vMatches,teams:vTeams}[tab]();
+  if(!Array.isArray(S.players))S.players=[];
+  $('v').innerHTML={table:vTable,matches:vMatches,teams:vTeams,scorers:vScorers}[tab]();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  $('ha').innerHTML=admin?'<button class="adm-b" data-act="logout">مشرف · خروج</button> <button class="adm-b" style="background:#333;color:#fff" data-act="cfg" aria-label="إعدادات النشر">⚙</button>':'';
+  $('ha').innerHTML=admin?'<button class="adm-b" data-act="logout">مشرف · خروج</button> <button class="adm-b" style="background:#333;color:#fff" data-act="cfg" aria-label="إعدادات النشر">⚙</button>':'<button class="adm-b" style="background:#333;color:#fff" data-act="showlogin">دخول المشرف</button>';
 }
 
 function openSheet(id){
@@ -268,11 +287,13 @@ document.addEventListener('click',async e=>{
   if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
   if(b.dataset.full!==undefined){full=b.dataset.full==='1';render();return}
   if(b.dataset.del&&admin){
-    S.matches=S.matches.filter(x=>x.id!==b.dataset.del.slice(2));render();commit();return;
+    const k=b.dataset.del[0],id=b.dataset.del.slice(2);if(k==='p')S.players=S.players.filter(x=>x.id!==id);else S.matches=S.matches.filter(x=>x.id!==id);render();commit();return;
   }
+  if(b.dataset.pg&&admin){const [id,d]=b.dataset.pg.split(':');const p=S.players.find(x=>x.id===id);if(p){p.g=Math.max(0,p.g+Number(d));render();commit()}return}
   const a=b.dataset.act;if(!a)return;
   if(a==='login'){b.disabled=true;await login(false);b.disabled=false}
   else if(a==='guest'){$('login').hidden=true;render()}
+  else if(a==='showlogin'){$('login').hidden=false;$('pw').focus()}
   else if(a==='logout'){admin=false;try{sessionStorage.removeItem('adm')}catch(e){}$('login').hidden=false;render()}
   else if(!admin)return;
   else if(a==='close'){$('sheet').hidden=true;$('sheet').innerHTML=''}
@@ -295,8 +316,9 @@ document.addEventListener('click',async e=>{
     }else S.teams.push({id:uid(),n,g,j,p:ed.p||undefined});
     mg=g;$('sheet').hidden=true;$('sheet').innerHTML='';render();commit();
   }else if(a==='delt'){
-    S.teams=S.teams.filter(t=>t.id!==ed.id);S.matches=S.matches.filter(x=>x.h!==ed.id&&x.a!==ed.id);
+    S.teams=S.teams.filter(t=>t.id!==ed.id);S.matches=S.matches.filter(x=>x.h!==ed.id&&x.a!==ed.id);S.players=(S.players||[]).filter(p=>p.t!==ed.id);
     $('sheet').hidden=true;$('sheet').innerHTML='';render();commit();
+  }else if(a==='addp'){const n=$('pn').value.trim(),tt=$('pt').value;if(!n||!tt){toast('اكتب اسم اللاعب واختار فريقه');return}S.players.push({id:uid(),n,t:tt,g:0});render();commit()
   }else if(a==='addm'){
     const h=$('mh').value,w=$('ma').value;if(!h||!w||h===w)return;
     S.matches.push({id:uid(),g:mg,h,a:w,s1:null,s2:null});render();commit();

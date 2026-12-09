@@ -93,16 +93,6 @@
  ],
  "matches": [
   {
-   "id": "ahrwrl8",
-   "g": "A",
-   "h": "79kjctn",
-   "a": "fask171",
-   "s1": null,
-   "s2": null,
-   "done": false,
-   "ev": []
-  },
-  {
    "id": "om9n5uk",
    "g": "A",
    "h": "79kjctn",
@@ -243,7 +233,7 @@
    "ev": []
   }
  ],
- "rev": 375,
+ "rev": 376,
  "players": [
   {
    "id": "t50uc50",

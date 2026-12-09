@@ -97,9 +97,9 @@
    "g": "A",
    "h": "fm3evxa",
    "a": "fask171",
-   "s1": null,
-   "s2": null,
-   "done": false,
+   "s1": 0,
+   "s2": 0,
+   "done": true,
    "ev": []
   },
   {
@@ -123,7 +123,7 @@
    "ev": []
   }
  ],
- "rev": 423,
+ "rev": 424,
  "players": [
   {
    "id": "t50uc50",

@@ -99,7 +99,7 @@
    "a": "fask171",
    "s1": 0,
    "s2": 0,
-   "done": true,
+   "done": false,
    "ev": []
   },
   {
@@ -117,13 +117,13 @@
    "g": "A",
    "h": "zxn3mo5",
    "a": "uezhk6n",
-   "s1": null,
-   "s2": null,
-   "done": false,
+   "s1": 0,
+   "s2": 0,
+   "done": true,
    "ev": []
   }
  ],
- "rev": 425,
+ "rev": 427,
  "players": [
   {
    "id": "t50uc50",

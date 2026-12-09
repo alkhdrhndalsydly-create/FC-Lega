@@ -111,6 +111,7 @@ const tm=id=>S.teams.find(t=>t.id===id);
 const played=x=>Number.isInteger(x.s1)&&Number.isInteger(x.s2);
 const isDone=x=>x.done===true||(x.done===undefined&&played(x));
 const goalsOf=p=>(p.g||0)+S.matches.filter(isDone).reduce((n,m)=>n+(m.ev||[]).filter(i=>i===p.id).length,0);
+const hasOpen=id=>S.matches.some(x=>!isDone(x)&&(x.h===id||x.a===id));
 let sp={first:null},spinning=false,wrot=0;
 const num=v=>Number.isFinite(+v)?Math.trunc(+v):0;
 
@@ -147,7 +148,8 @@ function vTable(){
 }
 
 function wheelPool(){
-  const ts=S.teams.filter(t=>t.g===mg);
+  if(sp.first&&hasOpen(sp.first))sp.first=null;
+  const ts=S.teams.filter(t=>t.g===mg&&!hasOpen(t.id));
   const met=(a,b)=>S.matches.some(x=>x.g===mg&&((x.h===a&&x.a===b)||(x.h===b&&x.a===a)));
   if(sp.first)return ts.filter(t=>t.id!==sp.first&&!met(sp.first,t.id));
   return ts.filter(t=>ts.some(o=>o.id!==t.id&&!met(t.id,o.id)));
@@ -209,12 +211,13 @@ function vMatches(){
     h+=`<div class="card"><h3>🎡 عجلة القرعة</h3><div class="form"><select id="wg" aria-label="المجموعة">${gs.map(g=>`<option ${g===mg?'selected':''}>${g}</option>`).join('')}</select></div>`;
     if(sp.first){const f=tm(sp.first);h+=`<div style="text-align:center;padding:4px 14px"><span class="tag">الفريق الأول</span> <b>${esc(f?f.n:'')}</b> ضد …؟</div>`}
     if(pool.length)h+=`<div style="display:grid;place-items:center;padding:6px 0">${wheelSvg(pool)}</div><div class="form"><button class="btn" id="spinb" data-act="spin">${sp.first?'لف للفريق التاني':'لف العجلة'}</button>${sp.first?'<button class="btn g" data-act="spinreset">إلغاء</button>':''}</div>`;
-    else h+='<div class="empty" style="padding:14px">كل مباريات المجموعة دي اتحددت.</div>';
+    else h+='<div class="empty" style="padding:14px">'+(S.teams.some(t=>t.g===mg&&hasOpen(t.id))?'مفيش فرق متاحة دلوقتي، خلّص المباريات الجارية الأول.':'كل مباريات المجموعة دي اتحددت.')+'</div>';
+    {const busy=S.teams.filter(t=>t.g===mg&&hasOpen(t.id)).map(t=>esc(t.n));if(busy.length)h+=`<p class="hint" style="padding:0 14px 8px;text-align:center">في مباراة دلوقتي (مش في العجلة): ${busy.join('، ')}</p>`}
     h+='</div>';
     const opt=S.teams.filter(t=>t.g===mg).map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('');
     h+=`<div class="card"><h3>إضافة مباراة يدويًا</h3><div class="form"><select id="mgs" aria-label="المجموعة">${gs.map(g=>`<option ${g===mg?'selected':''}>${g}</option>`).join('')}</select>
     <select id="mh" aria-label="الفريق الأول">${opt}</select><select id="ma" aria-label="الفريق الثاني">${opt}</select><button class="btn" data-act="addm">إضافة</button></div>
-    <div class="form"><button class="btn g" data-act="gen">إنشاء كل مباريات المجموعات تلقائيًا</button></div></div>`;
+    </div>`;
   }
   gs.forEach(g=>{
     const ms=S.matches.filter(x=>x.g===g).sort((a,b)=>isDone(a)-isDone(b));
@@ -382,7 +385,9 @@ async function doPub(){
   const fail=async r=>{const j=await r.json().catch(()=>({}));const er=new Error(r.status);er.m=j.message||'';throw er};
   try{
     let sha;const g=await fetch(u,{headers:h});
-    if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)await fail(g);
+    if(g.ok){const gj=await g.json();sha=gj.sha;let rem=null;try{rem=JSON.parse(b64d(gj.content))}catch(x){}
+      if(rem&&(rem.rev||0)>=(S.rev||0)){S=rem;pending=false;render();toast('أدمن تاني حفظ تعديلات قبلك، اتحدثت البيانات. كرر تعديلك');return}}
+    else if(g.status!==404)await fail(g);
     const body={message:'update data',content:btoa(unescape(encodeURIComponent(JSON.stringify(S,null,1)))),sha};
     const r=await fetch(u,{method:'PUT',headers:h,body:JSON.stringify(body)});
     if(!r.ok)await fail(r);
@@ -392,6 +397,27 @@ async function doPub(){
     const m={401:'التوكن غلط أو منتهي',403:'التوكن معندوش صلاحية Contents: Read and write',404:'اسم المستودع غلط أو التوكن مش مضاف عليه',409:'تعارض، عدّل تاني',422:'مشكلة في الملف، حاول تاني'};
     toast('تعذر النشر ('+e.message+'): '+(m[e.message]||'تأكد من الإنترنت')+(e.m?' — '+e.m:'')+'. النسخة محفوظة على جهازك');
   }
+}
+let etag='';
+async function pullRemote(){
+  if(pending||spinning||document.hidden)return;
+  let d=null;
+  if(/\.github\.io$/.test(location.hostname)){
+    const o=location.hostname.split('.')[0],r0=location.pathname.split('/')[1];
+    if(o&&r0)try{
+      const h={Accept:'application/vnd.github+json'},c=CF();
+      if(admin&&c.token)h.Authorization='Bearer '+c.token;
+      if(etag)h['If-None-Match']=etag;
+      const r=await fetch('https://api.github.com/repos/'+o+'/'+r0+'/contents/data.json',{headers:h,cache:'no-cache'});
+      if(r.status===304)return;
+      if(r.ok){etag=r.headers.get('ETag')||'';d=JSON.parse(b64d((await r.json()).content))}
+    }catch(e){}
+  }
+  if(!d)try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok)d=await r.json()}catch(e){}
+  if(!d||!Array.isArray(d.teams)||!Array.isArray(d.matches))return;
+  if((d.rev||0)<(S.rev||0)||JSON.stringify(d)===JSON.stringify(S))return;
+  const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&$('v').contains(ae))return;
+  S=d;render();
 }
 async function testGH(c){
   if(!c.repo||!c.token)return '❌ اكتب اسم المستودع والتوكن الأول';
@@ -414,7 +440,7 @@ async function login(silent){
   catch(e){st.textContent='افتح الموقع على رابط https عشان تسجل دخول';return false}
   if(!ok){if(!silent)st.textContent='الباسورد غلط';return false}
   admin=true;try{sessionStorage.setItem('adm','1')}catch(e){}
-  try{const L=JSON.parse(localStorage.getItem('fc27-data'));if(L&&Array.isArray(L.teams)&&Array.isArray(L.matches)&&(L.rev||0)>(S.rev||0)){S=L;toast('تم استرجاع مسودة محفوظة على جهازك')}}catch(e){}
+  try{const L=JSON.parse(localStorage.getItem('fc27-data'));if(L&&Array.isArray(L.teams)&&Array.isArray(L.matches)&&(L.rev||0)>(S.rev||0)){S=L;toast('تم استرجاع مسودة محفوظة على جهازك');commit()}}catch(e){}
   $('login').hidden=true;render();return true;
 }
 
@@ -431,7 +457,7 @@ document.addEventListener('click',async e=>{
   if(admin&&(b.dataset.fin||b.dataset.reo||b.dataset.ga||b.dataset.ge)){
     const D=b.dataset,find=id=>S.matches.find(m=>m.id===id);
     if(D.fin){const x=find(D.fin);if(x){x.s1=x.s1??0;x.s2=x.s2??0;x.done=true;render();commit();toast('انتهت المباراة واتحسبت النقاط ✓')}}
-    else if(D.reo){const x=find(D.reo);if(x){x.done=false;render();commit()}}
+    else if(D.reo){const x=find(D.reo);if(x){if(hasOpen(x.h)||hasOpen(x.a)){toast('أحد الفريقين عنده مباراة تانية لسه ما خلصتش');return}x.done=false;render();commit()}}
     else if(D.ga){const x=find(D.ga),sel=document.querySelector('select[data-sel="'+D.ga+'"]'),p=sel&&S.players.find(q=>q.id===sel.value);
       if(x&&p){(x.ev=x.ev||[]).push(p.id);const k=p.t===x.h?'s1':'s2';x[k]=(x[k]||0)+1;render();commit()}else toast('اختار اللاعب الأول')}
     else{const [id,i]=D.ge.split(':'),x=find(id);if(x&&x.ev){const pid=x.ev.splice(Number(i),1)[0],p=S.players.find(q=>q.id===pid);if(p){const k=p.t===x.h?'s1':'s2';if(x[k]>0)x[k]--}render();commit()}}
@@ -474,6 +500,7 @@ document.addEventListener('click',async e=>{
   }else if(a==='spinreset'){sp.first=null;render()
   }else if(a==='addm'){
     const h=$('mh').value,w=$('ma').value;if(!h||!w||h===w)return;
+    if(hasOpen(h)||hasOpen(w)){toast('أحد الفريقين عنده مباراة لسه ما خلصتش');return}
     S.matches.push({id:uid(),g:mg,h,a:w,s1:null,s2:null,done:false,ev:[]});render();commit();
   }else if(a==='gen'){
     groups().forEach(g=>{const ts=S.teams.filter(t=>t.g===g);
@@ -500,7 +527,8 @@ document.addEventListener('change',e=>{
 
 render();
 (async()=>{
-  try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();if(Array.isArray(d.teams)&&Array.isArray(d.matches)){S=d;render()}}}catch(e){}
+  await pullRemote();
+  setInterval(pullRemote,30000);
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')login(false);if(e.key==='Enter'&&e.target.id==='cm')chatSendUI();if(e.key==='Enter'&&e.target.id==='cpw')chatUnlock()});
   let want=false;try{want=sessionStorage.getItem('adm')==='1'}catch(e){}
   setInterval(()=>{if(admin&&tab==='chat')chatLoad()},8000);

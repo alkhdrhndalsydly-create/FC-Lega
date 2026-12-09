@@ -109,7 +109,7 @@
    "a": "9qkwvhd",
    "s1": 0,
    "s2": 0,
-   "done": true,
+   "done": false,
    "ev": []
   },
   {
@@ -119,11 +119,11 @@
    "a": "uezhk6n",
    "s1": 0,
    "s2": 0,
-   "done": true,
+   "done": false,
    "ev": []
   }
  ],
- "rev": 427,
+ "rev": 429,
  "players": [
   {
    "id": "t50uc50",

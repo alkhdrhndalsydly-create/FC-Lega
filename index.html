@@ -54,6 +54,10 @@ nav button span{font-size:20px;line-height:1.1}nav button.on{background:#383838;
 .fl{display:block;color:var(--mu);font-size:12px;margin:10px 0 4px}
 .box input[type=text],.box select{width:100%}
 .box input[type=password]{width:100%}
+.tag{display:inline-block;font-size:10px;background:#333;color:var(--ye);border-radius:8px;padding:2px 7px;margin:2px}
+.mx{padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mx select{flex:1 1 120px;padding:6px}.mx .btn{padding:6px 10px;font-size:12px}
+.cl{max-height:50vh;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px}.cb{background:#2a2a2a;border-radius:12px;padding:7px 10px;max-width:85%;align-self:flex-start;white-space:pre-wrap}.cb.me{background:#1f4d33;align-self:flex-end}.cb b{display:block;font-size:11px;color:var(--gr)}.cb small{display:block;font-size:10px;color:var(--mu)}
 .gr4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gr4 label{font-size:11px;color:var(--mu)}.gr4 input{width:100%;text-align:center;padding:8px 2px}
 .hint{color:var(--mu);font-size:11px;margin:4px 0 0}
 #toast{position:fixed;inset:auto 0 84px 0;margin:auto;width:max-content;max-width:90%;background:#333;border-radius:20px;padding:8px 16px;z-index:30}
@@ -74,6 +78,7 @@ nav button span{font-size:20px;line-height:1.1}nav button.on{background:#383838;
   <button data-tab="table"><span>🏆</span>الجدول</button>
   <button data-tab="teams"><span>👥</span>الفرق</button>
   <button data-tab="scorers"><span>🥇</span>الهدافين</button>
+  <button data-tab="news"><span>📰</span>الأخبار</button>
 </div></nav>
 
 <div id="login"><div class="box">
@@ -104,6 +109,9 @@ const FK=['pl','w','d','l','gf','ga','pts'],FL=['لعب','فوز','تعادل','
 const groups=()=>[...new Set(S.teams.map(t=>t.g))].sort();
 const tm=id=>S.teams.find(t=>t.id===id);
 const played=x=>Number.isInteger(x.s1)&&Number.isInteger(x.s2);
+const isDone=x=>x.done===true||(x.done===undefined&&played(x));
+const goalsOf=p=>(p.g||0)+S.matches.filter(isDone).reduce((n,m)=>n+(m.ev||[]).filter(i=>i===p.id).length,0);
+let sp={first:null},spinning=false,wrot=0;
 const num=v=>Number.isFinite(+v)?Math.trunc(+v):0;
 
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.i);toast.i=setTimeout(()=>t.hidden=true,7000)}
@@ -111,7 +119,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout
 function standings(g){
   const m={};
   S.teams.filter(t=>t.g===g).forEach(t=>{const j=t.j||{};m[t.id]={t,pl:num(j.pl),w:num(j.w),d:num(j.d),l:num(j.l),gf:num(j.gf),ga:num(j.ga),pts:num(j.pts)}});
-  S.matches.filter(x=>x.g===g&&played(x)).forEach(x=>{
+  S.matches.filter(x=>x.g===g&&isDone(x)).forEach(x=>{
     const a=m[x.h],b=m[x.a];if(!a||!b)return;
     a.pl++;b.pl++;a.gf+=x.s1;a.ga+=x.s2;b.gf+=x.s2;b.ga+=x.s1;
     if(x.s1>x.s2){a.w++;b.l++;a.pts+=3}else if(x.s1<x.s2){b.w++;a.l++;b.pts+=3}else{a.d++;b.d++;a.pts++;b.pts++}
@@ -138,26 +146,81 @@ function vTable(){
   return h+(admin?'<p class="hint" style="text-align:center">اضغط على أي فريق لتعديل اسمه أو صورته أو نقاطه</p>':'');
 }
 
+function wheelPool(){
+  const ts=S.teams.filter(t=>t.g===mg);
+  const met=(a,b)=>S.matches.some(x=>x.g===mg&&((x.h===a&&x.a===b)||(x.h===b&&x.a===a)));
+  if(sp.first)return ts.filter(t=>t.id!==sp.first&&!met(sp.first,t.id));
+  return ts.filter(t=>ts.some(o=>o.id!==t.id&&!met(t.id,o.id)));
+}
+function wheelSvg(pool){
+  const n=pool.length,a=360/n,R=120,C=130,pt=d=>{const r=d*Math.PI/180;return [(C+R*Math.sin(r)).toFixed(1),(C-R*Math.cos(r)).toFixed(1)]};
+  let g='';
+  pool.forEach((t,i)=>{
+    const col=`hsl(${hue(t.n)} 55% 38%)`,mid=(i+.5)*a;
+    if(n===1)g+=`<circle cx="${C}" cy="${C}" r="${R}" fill="${col}"/>`;
+    else{const [x0,y0]=pt(i*a),[x1,y1]=pt((i+1)*a);g+=`<path d="M${C} ${C}L${x0} ${y0}A${R} ${R} 0 ${a>180?1:0} 1 ${x1} ${y1}Z" fill="${col}" stroke="#141414" stroke-width="2"/>`}
+    const lf=mid>180;
+    g+=`<text transform="rotate(${lf?mid+90:mid-90} ${C} ${C})" x="${lf?C-R*.9:C+R*.9}" y="${C}" dominant-baseline="central" text-anchor="${lf?'start':'end'}" fill="#fff" font-size="${n>8?10:14}" font-weight="700" font-family="Cairo,Tahoma,sans-serif">${esc([...t.n].slice(0,10).join(''))}</text>`;
+  });
+  return `<svg viewBox="0 -14 260 274" width="260" style="max-width:100%;direction:ltr" role="img" aria-label="عجلة القرعة"><g id="wsp" style="transform-origin:130px 130px;transition:transform 4.2s cubic-bezier(.12,.7,.1,1)">${g}</g><circle cx="130" cy="130" r="14" fill="#141414" stroke="#e0b341" stroke-width="3"/><polygon points="120,-12 140,-12 130,12" fill="#e0b341"/></svg>`;
+}
+function spin(){
+  if(spinning||!admin)return;
+  const pool=wheelPool();if(!pool.length){toast('مفيش فرق متاحة في المجموعة دي');return}
+  const n=pool.length,a=360/n,i=Math.floor(Math.random()*n);
+  const mid=(i+.5)*a+(Math.random()-.5)*a*.6,tg=(360-(mid%360))%360,base=wrot+1800;
+  wrot=base+((tg-(base%360))+360)%360;
+  const g=$('wsp'),bt=$('spinb');if(!g)return;
+  spinning=true;if(bt)bt.disabled=true;
+  g.style.transform='rotate('+wrot+'deg)';
+  setTimeout(()=>{
+    spinning=false;const w=pool[i];
+    if(!sp.first){sp.first=w.id;toast('الفريق الأول: '+w.n);render()}
+    else{
+      S.matches.push({id:uid(),g:mg,h:sp.first,a:w.id,s1:null,s2:null,done:false,ev:[]});
+      const f=tm(sp.first);sp.first=null;toast('نزلت مباراة: '+(f?f.n:'')+' ضد '+w.n);render();commit();
+    }
+  },4400);
+}
+function matchRow(x){
+  const a=tm(x.h),b=tm(x.a);if(!a||!b)return '';
+  const d=isDone(x),evs=x.ev||[],nm=id=>{const p=S.players.find(q=>q.id===id);return p?p.n:'؟'};
+  let mid;
+  if(d)mid=`${x.s1} - ${x.s2}`;
+  else if(admin)mid=`<input type="number" min="0" inputmode="numeric" data-id="${x.id}" data-k="s1" value="${x.s1??''}" aria-label="أهداف ${esc(a.n)}"><span>-</span><input type="number" min="0" inputmode="numeric" data-id="${x.id}" data-k="s2" value="${x.s2??''}" aria-label="أهداف ${esc(b.n)}">`;
+  else mid='<span style="text-align:center"><span class="tag">قادمة</span><br>VS</span>';
+  let h=`<div class="mt"><div class="t">${badge(a)}<span class="nm">${esc(a.n)}</span></div><div class="sc">${mid}</div><div class="t r"><span class="nm" style="text-align:end">${esc(b.n)}</span>${badge(b)}${admin?`<button class="x" data-del="m:${x.id}" aria-label="حذف المباراة">✕</button>`:''}</div></div>`;
+  let ex='';
+  if(evs.length)ex+=evs.map((id,i)=>`<span class="tag">⚽ ${esc(nm(id))}${admin&&!d?` <button class="x" style="font-size:12px" data-ge="${x.id}:${i}" aria-label="حذف الهدف">✕</button>`:''}</span>`).join('');
+  if(admin&&!d){
+    const ps=S.players.filter(p=>p.t===x.h||p.t===x.a);
+    ex+=ps.length?`<select data-sel="${x.id}" aria-label="هداف">${ps.map(p=>`<option value="${p.id}">${esc(p.n)} (${esc((tm(p.t)||{n:''}).n)})</option>`).join('')}</select><button class="btn g" data-ga="${x.id}">＋ هدف</button>`:'<span class="hint">ضيف لاعبين من تبويب الهدافين عشان تسجل الأهداف</span>';
+    ex+=`<button class="btn" data-fin="${x.id}">✅ المباراة خلصت</button>`;
+  }else if(admin&&d)ex+=`<button class="btn g" data-reo="${x.id}">↩ إعادة فتح</button>`;
+  return h+(ex?`<div class="mx">${ex}</div>`:'');
+}
 function vMatches(){
   const gs=groups();
   if(!gs.length)return empty('لسه مفيش مباريات.');
   if(!gs.includes(mg))mg=gs[0];
   let h='';
   if(admin){
+    const pool=wheelPool();wrot=0;
+    h+=`<div class="card"><h3>🎡 عجلة القرعة</h3><div class="form"><select id="wg" aria-label="المجموعة">${gs.map(g=>`<option ${g===mg?'selected':''}>${g}</option>`).join('')}</select></div>`;
+    if(sp.first){const f=tm(sp.first);h+=`<div style="text-align:center;padding:4px 14px"><span class="tag">الفريق الأول</span> <b>${esc(f?f.n:'')}</b> ضد …؟</div>`}
+    if(pool.length)h+=`<div style="display:grid;place-items:center;padding:6px 0">${wheelSvg(pool)}</div><div class="form"><button class="btn" id="spinb" data-act="spin">${sp.first?'لف للفريق التاني':'لف العجلة'}</button>${sp.first?'<button class="btn g" data-act="spinreset">إلغاء</button>':''}</div>`;
+    else h+='<div class="empty" style="padding:14px">كل مباريات المجموعة دي اتحددت.</div>';
+    h+='</div>';
     const opt=S.teams.filter(t=>t.g===mg).map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('');
-    h+=`<div class="card"><h3>إضافة مباراة</h3><div class="form"><select id="mgs" aria-label="المجموعة">${gs.map(g=>`<option ${g===mg?'selected':''}>${g}</option>`).join('')}</select>
+    h+=`<div class="card"><h3>إضافة مباراة يدويًا</h3><div class="form"><select id="mgs" aria-label="المجموعة">${gs.map(g=>`<option ${g===mg?'selected':''}>${g}</option>`).join('')}</select>
     <select id="mh" aria-label="الفريق الأول">${opt}</select><select id="ma" aria-label="الفريق الثاني">${opt}</select><button class="btn" data-act="addm">إضافة</button></div>
     <div class="form"><button class="btn g" data-act="gen">إنشاء كل مباريات المجموعات تلقائيًا</button></div></div>`;
   }
   gs.forEach(g=>{
+    const ms=S.matches.filter(x=>x.g===g).sort((a,b)=>isDone(a)-isDone(b));
     h+=`<div class="card"><h3>المجموعة ${esc(g)}</h3>`;
-    const ms=S.matches.filter(x=>x.g===g);
     if(!ms.length)h+='<div class="empty" style="padding:14px">مفيش مباريات</div>';
-    ms.forEach(x=>{
-      const a=tm(x.h),b=tm(x.a);if(!a||!b)return;
-      const sc=admin?`<input type="number" min="0" inputmode="numeric" data-id="${x.id}" data-k="s1" value="${played(x)?x.s1:''}" aria-label="أهداف ${esc(a.n)}"><span>-</span><input type="number" min="0" inputmode="numeric" data-id="${x.id}" data-k="s2" value="${played(x)?x.s2:''}" aria-label="أهداف ${esc(b.n)}">`:(played(x)?`${x.s1} - ${x.s2}`:'—');
-      h+=`<div class="mt"><div class="t">${badge(a)}<span class="nm">${esc(a.n)}</span></div><div class="sc">${sc}</div><div class="t r"><span class="nm" style="text-align:end">${esc(b.n)}</span>${badge(b)}${admin?`<button class="x" data-del="m:${x.id}" aria-label="حذف المباراة">✕</button>`:''}</div></div>`;
-    });
+    ms.forEach(x=>{h+=matchRow(x)});
     h+='</div>';
   });
   return h;
@@ -175,6 +238,80 @@ function vTeams(){
   return h;
 }
 
+function vNews(){
+  let h='';
+  if(admin)h+=`<div class="card"><h3>نشر خبر جديد</h3><div class="form"><input id="nt" placeholder="عنوان الخبر" maxlength="80" style="flex:1 1 100%"><textarea id="nb" placeholder="تفاصيل الخبر…" maxlength="600" style="flex:1 1 100%;margin:0;width:100%"></textarea><button class="btn" data-act="addn">نشر</button></div></div>`;
+  const ns=[...S.news].sort((a,b)=>b.d-a.d);
+  if(!ns.length)return h+'<div class="empty">مفيش أخبار لسه.</div>';
+  ns.forEach(n=>{h+=`<div class="card"><div style="padding:12px 14px"><b>${esc(n.t)}</b><div style="color:var(--mu);font-size:11px;margin:2px 0 8px">${new Date(n.d).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}</div><div style="white-space:pre-wrap;line-height:1.7">${esc(n.b||'')}</div>${admin?`<div style="margin-top:8px"><button class="x" data-del="n:${n.id}" aria-label="حذف الخبر">حذف ✕</button></div>`:''}</div></div>`});
+  return h;
+}
+let chat=[],ck=null,cpw='';
+try{cpw=sessionStorage.getItem('fc27-cp')||''}catch(e){}
+const cUrl=c=>'https://api.github.com/repos/'+normRepo(c.repo)+'/contents/chat.enc.json';
+const cH=c=>({Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'});
+const b64d=s=>decodeURIComponent(escape(atob(String(s).replace(/\n/g,''))));
+const b2a=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const a2b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function ckey(salt){
+  if(ck&&ck.s===salt)return ck.k;
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(cpw),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:a2b(salt),iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  ck={s:salt,k};return k;
+}
+async function dec(o){const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:a2b(o.i)},await ckey(o.s),a2b(o.c));return JSON.parse(new TextDecoder().decode(p))}
+async function enc(arr,salt){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(salt),new TextEncoder().encode(JSON.stringify(arr)));return {v:1,s:salt,i:b2a(iv),c:b2a(c)}}
+const nick=()=>{let n='';try{n=localStorage.getItem('fc27-nick')||''}catch(e){}if(!n){n=((prompt('اكتب اسمك اللي هيظهر في الشات')||'').trim().slice(0,16))||'مشرف';try{localStorage.setItem('fc27-nick',n)}catch(e){}}return n};
+function chatHtml(){
+  if(!chat.length)return '<div class="empty" style="padding:14px">مفيش رسايل لسه.</div>';
+  const me=nick();
+  return chat.map(m=>`<div class="cb ${m.u===me?'me':''}"><b>${esc(m.u)}</b>${esc(m.t)}<small>${new Date(m.d).toLocaleString('ar-EG',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'})}</small></div>`).join('');
+}
+function drawChat(){const l=$('cl');if(l){l.innerHTML=chatHtml();l.scrollTop=l.scrollHeight}}
+function vChat(){
+  const c=CF();
+  if(!c.repo||!c.token)return '<div class="card"><h3>💬 شات المشرفين</h3><div class="empty" style="padding:16px">اضغط ⚙ واكتب المستودع والتوكن عشان الشات يشتغل.</div></div>';
+  if(!cpw)return '<div class="card"><h3>💬 شات المشرفين</h3><div class="form"><input type="password" id="cpw" placeholder="باسورد الشات" autocomplete="off" style="flex:2 1 140px"><button class="btn" data-act="cunlock">فتح</button></div><p class="hint" style="padding:0 14px 10px">الرسايل متشفرة، ومحدش يقدر يقراها من غير الباسورد. لو الشات جديد، أول باسورد (8 حروف على الأقل) هو اللي هيتثبت.</p></div>';
+  return `<div class="card"><h3>💬 شات المشرفين · متشفر</h3><div id="cl" class="cl">${chatHtml()}</div><div class="form"><input id="cm" placeholder="اكتب رسالة…" maxlength="300" style="flex:3 1 160px"><button class="btn" data-act="csend">إرسال</button><button class="btn g" data-act="clock" style="flex:0 0 auto">🔒</button></div></div>`;
+}
+function chatUnlock(){
+  const v=($('cpw')||{}).value||'';
+  if(v.length<8){toast('اختار باسورد شات 8 حروف على الأقل');return}
+  cpw=v;ck=null;try{sessionStorage.setItem('fc27-cp',v)}catch(e){}render();
+}
+function chatLock(){cpw='';ck=null;chat=[];try{sessionStorage.removeItem('fc27-cp')}catch(e){}render()}
+async function chatFetch(c){
+  const r=await fetch(cUrl(c)+'?t='+Date.now(),{headers:cH(c),cache:'no-store'});
+  if(r.status===404)return {sha:null,obj:null};
+  if(!r.ok)throw new Error(r.status);
+  const j=await r.json();return {sha:j.sha,obj:JSON.parse(b64d(j.content))};
+}
+async function chatLoad(){
+  const c=CF();if(!admin||!cpw||!c.repo||!c.token)return;
+  try{const {obj}=await chatFetch(c);chat=obj?await dec(obj):[];if(tab==='chat')drawChat()}
+  catch(e){if(e&&e.name==='OperationError'){chatLock();toast('باسورد الشات غلط')}}
+}
+async function chatSend(m){
+  const c=CF();
+  for(let k=0;k<2;k++){
+    const {sha,obj}=await chatFetch(c);
+    const cur=obj?await dec(obj):[];
+    const salt=obj?obj.s:b2a(crypto.getRandomValues(new Uint8Array(16)));
+    cur.push(m);const arr=cur.slice(-300);
+    const body={message:'chat',content:btoa(unescape(encodeURIComponent(JSON.stringify(await enc(arr,salt))))),sha:sha||undefined};
+    const r=await fetch(cUrl(c),{method:'PUT',headers:cH(c),body:JSON.stringify(body)});
+    if(r.ok){chat=arr;return}
+    if(r.status!==409&&r.status!==422)throw new Error(r.status);
+  }
+  throw new Error('تعارض');
+}
+function chatSendUI(){
+  const i=$('cm');if(!i||!admin)return;const v=i.value.trim();if(!v)return;
+  const m={id:uid(),u:nick(),t:v,d:Date.now()};i.value='';
+  chat.push(m);drawChat();
+  chatSend(m).then(drawChat).catch(e=>{chat=chat.filter(x=>x.id!==m.id);drawChat();toast(e&&e.name==='OperationError'?'باسورد الشات غلط':'تعذر إرسال الرسالة ('+e.message+')');if(e&&e.name==='OperationError')chatLock()});
+}
+
 function vScorers(){
   let h='';
   if(admin){
@@ -182,21 +319,22 @@ function vScorers(){
     const opt=S.teams.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('');
     h+=`<div class="card"><h3>إضافة لاعب</h3><div class="form"><input id="pn" placeholder="اسم اللاعب" maxlength="24" style="flex:2 1 140px"><select id="pt" aria-label="الفريق">${opt}</select><button class="btn" data-act="addp">إضافة</button></div></div>`;
   }
-  const ps=[...S.players].sort((a,b)=>b.g-a.g||a.n.localeCompare(b.n,'ar'));
+  const ps=[...S.players].sort((a,b)=>goalsOf(b)-goalsOf(a)||a.n.localeCompare(b.n,'ar'));
   if(!ps.length)return h+'<div class="empty">لسه مفيش هدافين.</div>';
   h+='<div class="card"><h3>قائمة الهدافين</h3><div class="row hd"><span class="rk"></span><span class="bd" style="visibility:hidden"></span><span class="nm"></span><span class="c p">أهداف</span></div>';
   ps.forEach((p,i)=>{
     const t=tm(p.t);
-    h+=`<div class="row ${i<3?'q':''}"><span class="rk">${i+1}</span>${t?badge(t):'<span class="bd" style="background:#333">?</span>'}<span class="nm">${esc(p.n)}<small style="color:var(--mu)"> · ${t?esc(t.n):''}</small></span>${admin?`<button class="x" style="color:var(--tx)" data-pg="${p.id}:-1" aria-label="نقص هدف">−</button>`:''}<span class="c p">${p.g}</span>${admin?`<button class="x" style="color:var(--gr)" data-pg="${p.id}:1" aria-label="زود هدف">＋</button><button class="x" data-del="p:${p.id}" aria-label="حذف اللاعب">✕</button>`:''}</div>`;
+    h+=`<div class="row ${i<3?'q':''}"><span class="rk">${i+1}</span>${t?badge(t):'<span class="bd" style="background:#333">?</span>'}<span class="nm">${esc(p.n)}<small style="color:var(--mu)"> · ${t?esc(t.n):''}</small></span>${admin?`<button class="x" style="color:var(--tx)" data-pg="${p.id}:-1" aria-label="نقص هدف">−</button>`:''}<span class="c p">${goalsOf(p)}</span>${admin?`<button class="x" style="color:var(--gr)" data-pg="${p.id}:1" aria-label="زود هدف">＋</button><button class="x" data-del="p:${p.id}" aria-label="حذف اللاعب">✕</button>`:''}</div>`;
   });
   return h+'</div>';
 }
 
 function render(){
-  if(!Array.isArray(S.players))S.players=[];
-  $('v').innerHTML={table:vTable,matches:vMatches,teams:vTeams,scorers:vScorers}[tab]();
+  if(!Array.isArray(S.players))S.players=[];if(!Array.isArray(S.news))S.news=[];if(tab==='chat'&&!admin)tab='table';
+  $('v').innerHTML={table:vTable,matches:vMatches,teams:vTeams,scorers:vScorers,news:vNews,chat:vChat}[tab]();
+  if(tab==='chat'&&admin)setTimeout(chatLoad,0);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  $('ha').innerHTML=admin?'<button class="adm-b" data-act="logout">مشرف · خروج</button> <button class="adm-b" style="background:#333;color:#fff" data-act="cfg" aria-label="إعدادات النشر">⚙</button>':'<button class="adm-b" style="background:#333;color:#fff" data-act="showlogin">دخول المشرف</button>';
+  $('ha').innerHTML=admin?'<button class="adm-b" data-act="logout">مشرف · خروج</button> <button class="adm-b" style="background:#333;color:#fff" data-act="cfg" aria-label="إعدادات النشر">⚙</button> <button class="adm-b" style="background:#333;color:#fff" data-tab="chat" aria-label="شات المشرفين">💬</button>':'<button class="adm-b" style="background:#333;color:#fff" data-act="showlogin">دخول المشرف</button>';
 }
 
 function openSheet(id){
@@ -287,9 +425,18 @@ document.addEventListener('click',async e=>{
   if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
   if(b.dataset.full!==undefined){full=b.dataset.full==='1';render();return}
   if(b.dataset.del&&admin){
-    const k=b.dataset.del[0],id=b.dataset.del.slice(2);if(k==='p')S.players=S.players.filter(x=>x.id!==id);else S.matches=S.matches.filter(x=>x.id!==id);render();commit();return;
+    const k=b.dataset.del[0],id=b.dataset.del.slice(2);if(k==='p'){S.players=S.players.filter(x=>x.id!==id);S.matches.forEach(m=>{m.ev=(m.ev||[]).filter(e=>e!==id)})}else if(k==='n')S.news=S.news.filter(x=>x.id!==id);else S.matches=S.matches.filter(x=>x.id!==id);render();commit();return;
   }
-  if(b.dataset.pg&&admin){const [id,d]=b.dataset.pg.split(':');const p=S.players.find(x=>x.id===id);if(p){p.g=Math.max(0,p.g+Number(d));render();commit()}return}
+  if(b.dataset.pg&&admin){const [id,d]=b.dataset.pg.split(':');const p=S.players.find(x=>x.id===id);if(p&&goalsOf(p)+Number(d)>=0){p.g=(p.g||0)+Number(d);render();commit()}return}
+  if(admin&&(b.dataset.fin||b.dataset.reo||b.dataset.ga||b.dataset.ge)){
+    const D=b.dataset,find=id=>S.matches.find(m=>m.id===id);
+    if(D.fin){const x=find(D.fin);if(x){x.s1=x.s1??0;x.s2=x.s2??0;x.done=true;render();commit();toast('انتهت المباراة واتحسبت النقاط ✓')}}
+    else if(D.reo){const x=find(D.reo);if(x){x.done=false;render();commit()}}
+    else if(D.ga){const x=find(D.ga),sel=document.querySelector('select[data-sel="'+D.ga+'"]'),p=sel&&S.players.find(q=>q.id===sel.value);
+      if(x&&p){(x.ev=x.ev||[]).push(p.id);const k=p.t===x.h?'s1':'s2';x[k]=(x[k]||0)+1;render();commit()}else toast('اختار اللاعب الأول')}
+    else{const [id,i]=D.ge.split(':'),x=find(id);if(x&&x.ev){const pid=x.ev.splice(Number(i),1)[0],p=S.players.find(q=>q.id===pid);if(p){const k=p.t===x.h?'s1':'s2';if(x[k]>0)x[k]--}render();commit()}}
+    return;
+  }
   const a=b.dataset.act;if(!a)return;
   if(a==='login'){b.disabled=true;await login(false);b.disabled=false}
   else if(a==='guest'){$('login').hidden=true;render()}
@@ -297,7 +444,7 @@ document.addEventListener('click',async e=>{
   else if(a==='logout'){admin=false;try{sessionStorage.removeItem('adm')}catch(e){}$('login').hidden=false;render()}
   else if(!admin)return;
   else if(a==='close'){$('sheet').hidden=true;$('sheet').innerHTML=''}
-  else if(a==='cfg'){const c=CF();$('sheet').innerHTML=`<div class="box"><h2>إعدادات النشر على GitHub</h2><label class="fl" for="gr">المستودع (user/repo)</label><input type="text" id="gr" dir="ltr" value="${esc(c.repo||'')}" placeholder="username/fc27-league"><label class="fl" for="gt">التوكن (Fine-grained، صلاحية Contents: Read and write)</label><input type="password" id="gt" dir="ltr" value="${esc(c.token||'')}"><p class="hint">التوكن بيتحفظ في متصفحك بس، مش في الكود.</p><div id="gs" class="hint" style="min-height:20px;font-size:13px"></div><div class="form" style="padding:14px 0 0"><button class="btn" data-act="savecfg">حفظ</button><button class="btn g" data-act="test">اختبار الاتصال</button><button class="btn g" data-act="dl">تنزيل data.json</button><button class="btn g" data-act="close">إغلاق</button></div></div>`;$('sheet').hidden=false}
+  else if(a==='cfg'){const c=CF();$('sheet').innerHTML=`<div class="box"><h2>إعدادات النشر على GitHub</h2><label class="fl" for="gr">المستودع (user/repo)</label><input type="text" id="gr" dir="ltr" value="${esc(c.repo||'')}" placeholder="username/fc27-league"><label class="fl" for="gt">التوكن (Fine-grained، صلاحية Contents: Read and write)</label><input type="password" id="gt" dir="ltr" value="${esc(c.token||'')}"><p class="hint">التوكن بيتحفظ في متصفحك بس، مش في الكود.</p><div id="gs" class="hint" style="min-height:20px;font-size:13px;white-space:pre-line"></div><div class="form" style="padding:14px 0 0"><button class="btn" data-act="savecfg">حفظ</button><button class="btn g" data-act="test">اختبار الاتصال</button><button class="btn g" data-act="dl">تنزيل data.json</button><button class="btn g" data-act="close">إغلاق</button></div></div>`;$('sheet').hidden=false}
   else if(a==='savecfg'){try{localStorage.setItem('fc27-gh',JSON.stringify({repo:normRepo($('gr').value),token:$('gt').value.trim()}))}catch(e){}$('sheet').hidden=true;$('sheet').innerHTML='';toast('تم حفظ الإعدادات');commit()}
   else if(a==='test'){
     const c={repo:normRepo($('gr').value),token:$('gt').value.trim()};
@@ -319,14 +466,20 @@ document.addEventListener('click',async e=>{
     S.teams=S.teams.filter(t=>t.id!==ed.id);S.matches=S.matches.filter(x=>x.h!==ed.id&&x.a!==ed.id);S.players=(S.players||[]).filter(p=>p.t!==ed.id);
     $('sheet').hidden=true;$('sheet').innerHTML='';render();commit();
   }else if(a==='addp'){const n=$('pn').value.trim(),tt=$('pt').value;if(!n||!tt){toast('اكتب اسم اللاعب واختار فريقه');return}S.players.push({id:uid(),n,t:tt,g:0});render();commit()
+  }else if(a==='csend'){chatSendUI()
+  }else if(a==='cunlock'){chatUnlock()
+  }else if(a==='clock'){chatLock()
+  }else if(a==='addn'){const nt=$('nt').value.trim(),nb=$('nb').value.trim();if(!nt){toast('اكتب عنوان الخبر');return}S.news.push({id:uid(),t:nt,b:nb,d:Date.now()});render();commit()
+  }else if(a==='spin'){spin()
+  }else if(a==='spinreset'){sp.first=null;render()
   }else if(a==='addm'){
     const h=$('mh').value,w=$('ma').value;if(!h||!w||h===w)return;
-    S.matches.push({id:uid(),g:mg,h,a:w,s1:null,s2:null});render();commit();
+    S.matches.push({id:uid(),g:mg,h,a:w,s1:null,s2:null,done:false,ev:[]});render();commit();
   }else if(a==='gen'){
     groups().forEach(g=>{const ts=S.teams.filter(t=>t.g===g);
       for(let i=0;i<ts.length;i++)for(let j=i+1;j<ts.length;j++)
         if(!S.matches.some(x=>x.g===g&&((x.h===ts[i].id&&x.a===ts[j].id)||(x.h===ts[j].id&&x.a===ts[i].id))))
-          S.matches.push({id:uid(),g,h:ts[i].id,a:ts[j].id,s1:null,s2:null})});
+          S.matches.push({id:uid(),g,h:ts[i].id,a:ts[j].id,s1:null,s2:null,done:false,ev:[]})});
     render();commit();
   }else if(a==='exp'){$('bk').value=JSON.stringify(S)}
   else if(a==='imp'){
@@ -337,7 +490,7 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='pf'&&t.files[0]){readPhoto(t.files[0]);return}
   if(!admin)return;
-  if(t.id==='mgs'){mg=t.value;render();return}
+  if(t.id==='mgs'||t.id==='wg'){mg=t.value;sp.first=null;render();return}
   if(t.dataset.id){
     const x=S.matches.find(m=>m.id===t.dataset.id);if(!x)return;
     x[t.dataset.k]=t.value===''?null:Math.max(0,parseInt(t.value,10)||0);
@@ -348,8 +501,9 @@ document.addEventListener('change',e=>{
 render();
 (async()=>{
   try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();if(Array.isArray(d.teams)&&Array.isArray(d.matches)){S=d;render()}}}catch(e){}
-  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')login(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')login(false);if(e.key==='Enter'&&e.target.id==='cm')chatSendUI();if(e.key==='Enter'&&e.target.id==='cpw')chatUnlock()});
   let want=false;try{want=sessionStorage.getItem('adm')==='1'}catch(e){}
+  setInterval(()=>{if(admin&&tab==='chat')chatLoad()},8000);
   if(want)await login(true);
 })();
 </script>

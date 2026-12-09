@@ -107,9 +107,9 @@
    "g": "A",
    "h": "79kjctn",
    "a": "9qkwvhd",
-   "s1": null,
-   "s2": null,
-   "done": false,
+   "s1": 0,
+   "s2": 0,
+   "done": true,
    "ev": []
   },
   {
@@ -123,7 +123,7 @@
    "ev": []
   }
  ],
- "rev": 424,
+ "rev": 425,
  "players": [
   {
    "id": "t50uc50",

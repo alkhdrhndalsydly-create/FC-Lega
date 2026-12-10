@@ -58,6 +58,9 @@ nav button span{font-size:20px;line-height:1.1}nav button.on{background:#383838;
 .mx{padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .mx select{flex:1 1 120px;padding:6px}.mx .btn{padding:6px 10px;font-size:12px}
 .cl{max-height:50vh;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px}.cb{background:#2a2a2a;border-radius:12px;padding:7px 10px;max-width:85%;align-self:flex-start;white-space:pre-wrap}.cb.me{background:#1f4d33;align-self:flex-end}.cb b{display:block;font-size:11px;color:var(--gr)}.cb small{display:block;font-size:10px;color:var(--mu)}
+.plate{display:inline-flex;flex-direction:column;background:#ffc400;color:#111;border:4px solid #111;border-radius:10px;padding:8px 24px;margin-top:8px;box-shadow:0 0 0 3px #ffc400 inset}.plate b{font-size:18px}.plate span{font-size:12px;font-weight:600}
+.tape{height:12px;margin:16px auto 12px;max-width:260px;border-radius:6px;background:repeating-linear-gradient(-45deg,#ffc400 0 12px,#111 12px 24px)}.plate2{font-weight:700;color:#ffc400;font-size:20px;letter-spacing:1px}
+.kcard{background:#1e1e1e;border-radius:12px;overflow:hidden}.kr{display:flex;align-items:center;gap:6px;padding:7px 8px;border-top:1px solid var(--line)}.kr:first-child{border-top:0}.kw{background:#1f3a2a}.ks{flex:1;min-width:0;padding:4px;font-size:12px}.ksc{width:38px;text-align:center;padding:4px 0}
 .gr4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gr4 label{font-size:11px;color:var(--mu)}.gr4 input{width:100%;text-align:center;padding:8px 2px}
 .hint{color:var(--mu);font-size:11px;margin:4px 0 0}
 #toast{position:fixed;inset:auto 0 84px 0;margin:auto;width:max-content;max-width:90%;background:#333;border-radius:20px;padding:8px 16px;z-index:30}
@@ -79,6 +82,7 @@ nav button span{font-size:20px;line-height:1.1}nav button.on{background:#383838;
   <button data-tab="teams"><span>👥</span>الفرق</button>
   <button data-tab="scorers"><span>🥇</span>الهدافين</button>
   <button data-tab="news"><span>📰</span>الأخبار</button>
+  <button data-tab="ko"><span>🏅</span>الأدوار</button>
 </div></nav>
 
 <div id="login"><div class="box">
@@ -93,7 +97,7 @@ nav button span{font-size:20px;line-height:1.1}nav button.on{background:#383838;
 <div id="toast" hidden></div>
 <script type="application/json" id="data">{"teams":[],"matches":[]}</script>
 <script>
-const PWH='93822fb605468206a0d578d115977c04a1ed8369b9b055ed91e8ffa928f189ca';
+const PWV={s:'/1htxAM8u5j+vxt8kK95wQ==',h:'ff7092d40f36df58531187a09fac8cbc9aa5e799d8eaf5a3052b4ce00b7e146b'};
 const $=id=>document.getElementById(id);
 let S;try{S=JSON.parse($('data').textContent)}catch(e){}
 if(!S||!Array.isArray(S.teams)||!Array.isArray(S.matches))S={teams:[],matches:[]};
@@ -111,6 +115,7 @@ const tm=id=>S.teams.find(t=>t.id===id);
 const played=x=>Number.isInteger(x.s1)&&Number.isInteger(x.s2);
 const isDone=x=>x.done===true||(x.done===undefined&&played(x));
 const goalsOf=p=>(p.g||0)+S.matches.filter(isDone).reduce((n,m)=>n+(m.ev||[]).filter(i=>i===p.id).length,0);
+const remember={get:()=>{try{return Date.now()<Number(localStorage.getItem('fc27-adm'))}catch(e){return false}},set:()=>{try{localStorage.setItem('fc27-adm',String(Date.now()+30*864e5))}catch(e){}},clear:()=>{try{localStorage.removeItem('fc27-adm')}catch(e){}}};
 const hasOpen=id=>S.matches.some(x=>!isDone(x)&&(x.h===id||x.a===id));
 let sp={first:null},spinning=false,wrot=0;
 const num=v=>Number.isFinite(+v)?Math.trunc(+v):0;
@@ -249,70 +254,91 @@ function vNews(){
   ns.forEach(n=>{h+=`<div class="card"><div style="padding:12px 14px"><b>${esc(n.t)}</b><div style="color:var(--mu);font-size:11px;margin:2px 0 8px">${new Date(n.d).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'})}</div><div style="white-space:pre-wrap;line-height:1.7">${esc(n.b||'')}</div>${admin?`<div style="margin-top:8px"><button class="x" data-del="n:${n.id}" aria-label="حذف الخبر">حذف ✕</button></div>`:''}</div></div>`});
   return h;
 }
-let chat=[],ck=null,cpw='';
-try{cpw=sessionStorage.getItem('fc27-cp')||''}catch(e){}
-const cUrl=c=>'https://api.github.com/repos/'+normRepo(c.repo)+'/contents/chat.enc.json';
-const cH=c=>({Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'});
+let apw='',VT='';
+try{apw=sessionStorage.getItem('fc27-ap')||''}catch(e){}
 const b64d=s=>decodeURIComponent(escape(atob(String(s).replace(/\n/g,''))));
 const b2a=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 const a2b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function ckey(salt){
-  if(ck&&ck.s===salt)return ck.k;
-  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(cpw),'PBKDF2',false,['deriveKey']);
-  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:a2b(salt),iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-  ck={s:salt,k};return k;
+async function kdf(pass,saltB64,use){
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,[use]);
+  const p={name:'PBKDF2',salt:a2b(saltB64),iterations:250000,hash:'SHA-256'};
+  return use==='deriveBits'?crypto.subtle.deriveBits(p,km,256):crypto.subtle.deriveKey(p,km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
-async function dec(o){const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:a2b(o.i)},await ckey(o.s),a2b(o.c));return JSON.parse(new TextDecoder().decode(p))}
-async function enc(arr,salt){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(salt),new TextEncoder().encode(JSON.stringify(arr)));return {v:1,s:salt,i:b2a(iv),c:b2a(c)}}
-const nick=()=>{let n='';try{n=localStorage.getItem('fc27-nick')||''}catch(e){}if(!n){n=((prompt('اكتب اسمك اللي هيظهر في الشات')||'').trim().slice(0,16))||'مشرف';try{localStorage.setItem('fc27-nick',n)}catch(e){}}return n};
-function chatHtml(){
-  if(!chat.length)return '<div class="empty" style="padding:14px">مفيش رسايل لسه.</div>';
-  const me=nick();
-  return chat.map(m=>`<div class="cb ${m.u===me?'me':''}"><b>${esc(m.u)}</b>${esc(m.t)}<small>${new Date(m.d).toLocaleString('ar-EG',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'})}</small></div>`).join('');
+async function pwOk(pass){const b=await kdf(pass,PWV.s,'deriveBits');return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PWV.h}
+async function vEnc(obj,pass){const s=b2a(crypto.getRandomValues(new Uint8Array(16))),iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await kdf(pass,s,'deriveKey'),new TextEncoder().encode(JSON.stringify(obj)));return {v:1,s,i:b2a(iv),c:b2a(c)}}
+async function vDec(o,pass){return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:a2b(o.i)},await kdf(pass,o.s,'deriveKey'),a2b(o.c))))}
+async function vaultLoad(){
+  VT='';if(!AUTO||!apw)return;
+  let o=null;
+  try{const r=await fetch('https://api.github.com/repos/'+AUTO+'/contents/admin.enc.json?t='+Date.now(),{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});if(r.ok)o=JSON.parse(b64d((await r.json()).content))}catch(e){}
+  if(!o)try{const r=await fetch('admin.enc.json?t='+Date.now(),{cache:'no-store'});if(r.ok)o=await r.json()}catch(e){}
+  if(!o)return;
+  try{VT=(await vDec(o,apw)).t||'';if(VT){try{const c=JSON.parse(localStorage.getItem('fc27-gh'))||{};c.token=VT;localStorage.setItem('fc27-gh',JSON.stringify(c))}catch(e){}}}
+  catch(e){toast('تعذر فتح بيانات الربط. لو غيّرت الباسورد احفظ التوكن تاني من ⚙')}
 }
-function drawChat(){const l=$('cl');if(l){l.innerHTML=chatHtml();l.scrollTop=l.scrollHeight}}
-function vChat(){
-  const c=CF();
-  if(!c.repo||!c.token)return '<div class="card"><h3>💬 شات المشرفين</h3><div class="empty" style="padding:16px">اضغط ⚙ واكتب المستودع والتوكن عشان الشات يشتغل.</div></div>';
-  if(!cpw)return '<div class="card"><h3>💬 شات المشرفين</h3><div class="form"><input type="password" id="cpw" placeholder="باسورد الشات" autocomplete="off" style="flex:2 1 140px"><button class="btn" data-act="cunlock">فتح</button></div><p class="hint" style="padding:0 14px 10px">الرسايل متشفرة، ومحدش يقدر يقراها من غير الباسورد. لو الشات جديد، أول باسورد (8 حروف على الأقل) هو اللي هيتثبت.</p></div>';
-  return `<div class="card"><h3>💬 شات المشرفين · متشفر</h3><div id="cl" class="cl">${chatHtml()}</div><div class="form"><input id="cm" placeholder="اكتب رسالة…" maxlength="300" style="flex:3 1 160px"><button class="btn" data-act="csend">إرسال</button><button class="btn g" data-act="clock" style="flex:0 0 auto">🔒</button></div></div>`;
+async function saveVault(tok){
+  const c=CF();if(!apw){toast('اعمل خروج وادخل بالباسورد تاني الأول');return false}
+  const u='https://api.github.com/repos/'+normRepo(c.repo)+'/contents/admin.enc.json',h={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+  try{
+    let sha;const g=await fetch(u,{headers:h});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error(g.status);
+    const body={message:'update',content:btoa(unescape(encodeURIComponent(JSON.stringify(await vEnc({t:tok},apw))))),sha};
+    const r=await fetch(u,{method:'PUT',headers:h,body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);
+    toast('اتحفظ التوكن لكل الأدمنز ✓ محدش هيكتبه تاني');return true;
+  }catch(e){toast('تعذر حفظ التوكن للأدمنز ('+e.message+'). جرب اختبار الاتصال');return false}
 }
-function chatUnlock(){
-  const v=($('cpw')||{}).value||'';
-  if(v.length<8){toast('اختار باسورد شات 8 حروف على الأقل');return}
-  cpw=v;ck=null;try{sessionStorage.setItem('fc27-cp',v)}catch(e){}render();
+const KOS=[64,32,16,8,4,2];
+const koNm=n=>({2:'النهائي',4:'نصف النهائي',8:'ربع النهائي'})[n]||('دور الـ'+n);
+function koFix(){
+  if(!S.ko||typeof S.ko!=='object')S.ko={};const k=S.ko;
+  if(typeof k.open!=='boolean')k.open=false;if(!KOS.includes(k.size))k.size=16;
+  if(!Array.isArray(k.slots))k.slots=[];if(!k.res||typeof k.res!=='object')k.res={};
 }
-function chatLock(){cpw='';ck=null;chat=[];try{sessionStorage.removeItem('fc27-cp')}catch(e){}render()}
-async function chatFetch(c){
-  const r=await fetch(cUrl(c)+'?t='+Date.now(),{headers:cH(c),cache:'no-store'});
-  if(r.status===404)return {sha:null,obj:null};
-  if(!r.ok)throw new Error(r.status);
-  const j=await r.json();return {sha:j.sha,obj:JSON.parse(b64d(j.content))};
-}
-async function chatLoad(){
-  const c=CF();if(!admin||!cpw||!c.repo||!c.token)return;
-  try{const {obj}=await chatFetch(c);chat=obj?await dec(obj):[];if(tab==='chat')drawChat()}
-  catch(e){if(e&&e.name==='OperationError'){chatLock();toast('باسورد الشات غلط')}}
-}
-async function chatSend(m){
-  const c=CF();
-  for(let k=0;k<2;k++){
-    const {sha,obj}=await chatFetch(c);
-    const cur=obj?await dec(obj):[];
-    const salt=obj?obj.s:b2a(crypto.getRandomValues(new Uint8Array(16)));
-    cur.push(m);const arr=cur.slice(-300);
-    const body={message:'chat',content:btoa(unescape(encodeURIComponent(JSON.stringify(await enc(arr,salt))))),sha:sha||undefined};
-    const r=await fetch(cUrl(c),{method:'PUT',headers:cH(c),body:JSON.stringify(body)});
-    if(r.ok){chat=arr;return}
-    if(r.status!==409&&r.status!==422)throw new Error(r.status);
+function koBuild(){
+  const ko=S.ko,rounds=[];let teams=Array.from({length:ko.size},(_,i)=>(ko.slots[i]&&tm(ko.slots[i]))?ko.slots[i]:null);
+  for(let r=0;teams.length>=2;r++){
+    const ms=[],next=[];
+    for(let i=0;i<teams.length/2;i++){
+      const a=teams[2*i],b=teams[2*i+1],key=r+'-'+i,res=ko.res[key]||{};
+      let w=null;
+      if(a&&b&&Number.isInteger(res.sa)&&Number.isInteger(res.sb))w=res.sa>res.sb?a:res.sa<res.sb?b:(res.w==='a'?a:res.w==='b'?b:null);
+      ms.push({key,a,b,sa:res.sa,sb:res.sb,w});next.push(w);
+    }
+    rounds.push({n:teams.length,ms});teams=next;
   }
-  throw new Error('تعارض');
+  return {rounds,champ:teams[0]||null};
 }
-function chatSendUI(){
-  const i=$('cm');if(!i||!admin)return;const v=i.value.trim();if(!v)return;
-  const m={id:uid(),u:nick(),t:v,d:Date.now()};i.value='';
-  chat.push(m);drawChat();
-  chatSend(m).then(drawChat).catch(e=>{chat=chat.filter(x=>x.id!==m.id);drawChat();toast(e&&e.name==='OperationError'?'باسورد الشات غلط':'تعذر إرسال الرسالة ('+e.message+')');if(e&&e.name==='OperationError')chatLock()});
+function koSign(){
+  return `<div class="card" style="padding:24px 14px;text-align:center"><svg viewBox="0 0 170 170" width="150" role="img" aria-label="تحذير"><g transform="rotate(45 85 85)"><rect x="31" y="31" width="108" height="108" rx="14" fill="#ffc400" stroke="#111" stroke-width="6"/><rect x="39" y="39" width="92" height="92" rx="9" fill="none" stroke="#111" stroke-width="2.5"/></g><rect x="78" y="52" width="14" height="40" rx="6" fill="#111"/><circle cx="85" cy="108" r="8.5" fill="#111"/></svg><div><div class="plate"><b>الأدوار الإقصائية</b><span>تحت التجهيز</span></div></div><div class="tape" aria-hidden="true"></div><div class="plate2">يتبع…</div></div>`;
+}
+function koCard(m,r,i){
+  const side=(id,sc,f,slot)=>{
+    const t=id&&tm(id);let nm;
+    if(r===0&&admin){const used=new Set(S.ko.slots.filter((x,j)=>x&&j!==slot));nm=`<select class="ks" data-kos="${slot}" aria-label="فريق"><option value="">— اختار —</option>${S.teams.filter(x=>!used.has(x.id)).map(x=>`<option value="${x.id}" ${t&&x.id===t.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select>`}
+    else nm=`<span class="nm">${t?esc(t.n):'<span style="color:var(--mu)">—</span>'}</span>`;
+    const sv=admin&&m.a&&m.b?`<input type="number" min="0" inputmode="numeric" class="ksc" data-kor="${m.key}:${f}" value="${sc??''}" aria-label="النتيجة">`:`<span class="c p">${sc??''}</span>`;
+    return `<div class="kr ${m.w&&id&&m.w===id?'kw':''}">${t?badge(t):'<span class="bd" style="background:#333"></span>'}${nm}${sv}</div>`;
+  };
+  let h=`<div class="kcard">${side(m.a,m.sa,'sa',2*i)}${side(m.b,m.sb,'sb',2*i+1)}`;
+  if(admin&&m.a&&m.b&&Number.isInteger(m.sa)&&m.sa===m.sb){
+    const w=(S.ko.res[m.key]||{}).w,A=tm(m.a),B=tm(m.b);
+    h+=`<div class="kr"><select class="ks" data-kow="${m.key}" aria-label="الفائز بالترجيح"><option value="">الفائز بالترجيح؟</option><option value="a" ${w==='a'?'selected':''}>${esc(A?A.n:'')}</option><option value="b" ${w==='b'?'selected':''}>${esc(B?B.n:'')}</option></select></div>`;
+  }
+  return h+'</div>';
+}
+function vKo(){
+  const ko=S.ko;
+  if(!ko.open&&!admin)return koSign();
+  let h='';
+  if(admin)h+=`<div class="card"><h3>🏅 الأدوار الإقصائية · ${ko.open?'مفتوحة للزوار':'مقفولة'}</h3><div class="form"><select id="kos" aria-label="الدور الأول">${KOS.map(n=>`<option value="${n}" ${n===ko.size?'selected':''}>نبدأ من ${koNm(n)}</option>`).join('')}</select><button class="btn ${ko.open?'d':''}" data-act="kotog">${ko.open?'🔒 قفل الشجرة':'🔓 فتح الشجرة'}</button></div><p class="hint" style="padding:0 14px 8px">لما تكون مقفولة الزوار بيشوفوا لافتة «يتبع»، وأنت بتشوف الشجرة وتعدل فيها. تغيير الدور بيمسح النتايج.</p></div>`;
+  const B=koBuild();
+  if(B.champ&&tm(B.champ))h+=`<div class="card" style="text-align:center;padding:14px"><div style="font-size:30px">🏆</div><b>البطل: ${esc(tm(B.champ).n)}</b></div>`;
+  h+='<div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:12px">';
+  B.rounds.forEach((R,r)=>{
+    h+=`<div style="min-width:190px;flex:none;display:flex;flex-direction:column;justify-content:space-around;gap:10px"><div class="tag" style="align-self:center">${koNm(R.n)}</div>`;
+    R.ms.forEach((m,i)=>{h+=koCard(m,r,i)});
+    h+='</div>';
+  });
+  return h+'</div>';
 }
 
 function vScorers(){
@@ -333,11 +359,10 @@ function vScorers(){
 }
 
 function render(){
-  if(!Array.isArray(S.players))S.players=[];if(!Array.isArray(S.news))S.news=[];if(tab==='chat'&&!admin)tab='table';
-  $('v').innerHTML={table:vTable,matches:vMatches,teams:vTeams,scorers:vScorers,news:vNews,chat:vChat}[tab]();
-  if(tab==='chat'&&admin)setTimeout(chatLoad,0);
+  if(!Array.isArray(S.players))S.players=[];if(!Array.isArray(S.news))S.news=[];koFix();
+  $('v').innerHTML={table:vTable,matches:vMatches,teams:vTeams,scorers:vScorers,news:vNews,ko:vKo}[tab]();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  $('ha').innerHTML=admin?'<button class="adm-b" data-act="logout">مشرف · خروج</button> <button class="adm-b" style="background:#333;color:#fff" data-act="cfg" aria-label="إعدادات النشر">⚙</button> <button class="adm-b" style="background:#333;color:#fff" data-tab="chat" aria-label="شات المشرفين">💬</button>':'<button class="adm-b" style="background:#333;color:#fff" data-act="showlogin">دخول المشرف</button>';
+  $('ha').innerHTML=admin?'<button class="adm-b" data-act="logout">مشرف · خروج</button> <button class="adm-b" style="background:#333;color:#fff" data-act="cfg" aria-label="إعدادات النشر">⚙</button>':'<button class="adm-b" style="background:#333;color:#fff" data-act="showlogin">دخول المشرف</button>';
 }
 
 function openSheet(id){
@@ -368,7 +393,8 @@ function readPhoto(f){
 
 let pending=false;
 addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}});
-const CF=()=>{try{return JSON.parse(localStorage.getItem('fc27-gh'))||{}}catch(e){return{}}};
+const AUTO=(()=>{if(!/\.github\.io$/.test(location.hostname))return '';const o=location.hostname.split('.')[0],r=location.pathname.split('/')[1];return o+'/'+(r||o+'.github.io')})();
+const CF=()=>{let c={};try{c=JSON.parse(localStorage.getItem('fc27-gh'))||{}}catch(e){}return {repo:c.repo||AUTO,token:VT||c.token}};
 function commit(){
   if(!admin)return;
   S.rev=(S.rev||0)+1;pending=true;toast('جاري الحفظ…');
@@ -394,7 +420,7 @@ async function doPub(){
     pending=false;toast('تم الحفظ ✓ وهيظهر للكل بعد دقيقة تقريبًا');
   }catch(e){
     pending=false;
-    const m={401:'التوكن غلط أو منتهي',403:'التوكن معندوش صلاحية Contents: Read and write',404:'اسم المستودع غلط أو التوكن مش مضاف عليه',409:'تعارض، عدّل تاني',422:'مشكلة في الملف، حاول تاني'};
+    const m={401:'التوكن غلط أو منتهي (اعمل خروج ودخول تاني أو اكتب توكن جديد من ⚙)',403:'التوكن معندوش صلاحية Contents: Read and write',404:'اسم المستودع غلط أو التوكن مش مضاف عليه',409:'تعارض، عدّل تاني',422:'مشكلة في الملف، حاول تاني'};
     toast('تعذر النشر ('+e.message+'): '+(m[e.message]||'تأكد من الإنترنت')+(e.m?' — '+e.m:'')+'. النسخة محفوظة على جهازك');
   }
 }
@@ -433,13 +459,15 @@ async function testGH(c){
     return '❌ مشكلة في صلاحية Contents ('+d.status+'). خليها Read and write';
   }catch(e){return '❌ مفيش اتصال بالإنترنت'}
 }
-async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function login(silent){
   const st=$('lst');st.textContent='';let ok=false;
-  try{ok=silent?sessionStorage.getItem('adm')==='1':(await sha256($('pw').value))===PWH}
-  catch(e){st.textContent='افتح الموقع على رابط https عشان تسجل دخول';return false}
+  try{
+    if(silent)ok=remember.get();
+    else{const pw=$('pw').value;ok=await pwOk(pw);if(ok){apw=pw;try{sessionStorage.setItem('fc27-ap',pw)}catch(e){}}}
+  }catch(e){st.textContent='افتح الموقع على رابط https عشان تسجل دخول';return false}
   if(!ok){if(!silent)st.textContent='الباسورد غلط';return false}
-  admin=true;try{sessionStorage.setItem('adm','1')}catch(e){}
+  admin=true;remember.set();
+  await vaultLoad();
   try{const L=JSON.parse(localStorage.getItem('fc27-data'));if(L&&Array.isArray(L.teams)&&Array.isArray(L.matches)&&(L.rev||0)>(S.rev||0)){S=L;toast('تم استرجاع مسودة محفوظة على جهازك');commit()}}catch(e){}
   $('login').hidden=true;render();return true;
 }
@@ -467,11 +495,11 @@ document.addEventListener('click',async e=>{
   if(a==='login'){b.disabled=true;await login(false);b.disabled=false}
   else if(a==='guest'){$('login').hidden=true;render()}
   else if(a==='showlogin'){$('login').hidden=false;$('pw').focus()}
-  else if(a==='logout'){admin=false;try{sessionStorage.removeItem('adm')}catch(e){}$('login').hidden=false;render()}
+  else if(a==='logout'){admin=false;remember.clear();$('login').hidden=false;render()}
   else if(!admin)return;
   else if(a==='close'){$('sheet').hidden=true;$('sheet').innerHTML=''}
-  else if(a==='cfg'){const c=CF();$('sheet').innerHTML=`<div class="box"><h2>إعدادات النشر على GitHub</h2><label class="fl" for="gr">المستودع (user/repo)</label><input type="text" id="gr" dir="ltr" value="${esc(c.repo||'')}" placeholder="username/fc27-league"><label class="fl" for="gt">التوكن (Fine-grained، صلاحية Contents: Read and write)</label><input type="password" id="gt" dir="ltr" value="${esc(c.token||'')}"><p class="hint">التوكن بيتحفظ في متصفحك بس، مش في الكود.</p><div id="gs" class="hint" style="min-height:20px;font-size:13px;white-space:pre-line"></div><div class="form" style="padding:14px 0 0"><button class="btn" data-act="savecfg">حفظ</button><button class="btn g" data-act="test">اختبار الاتصال</button><button class="btn g" data-act="dl">تنزيل data.json</button><button class="btn g" data-act="close">إغلاق</button></div></div>`;$('sheet').hidden=false}
-  else if(a==='savecfg'){try{localStorage.setItem('fc27-gh',JSON.stringify({repo:normRepo($('gr').value),token:$('gt').value.trim()}))}catch(e){}$('sheet').hidden=true;$('sheet').innerHTML='';toast('تم حفظ الإعدادات');commit()}
+  else if(a==='cfg'){const c=CF();$('sheet').innerHTML=`<div class="box"><h2>إعدادات النشر على GitHub</h2><label class="fl" for="gr">المستودع (user/repo)</label><input type="text" id="gr" dir="ltr" value="${esc(c.repo||'')}" placeholder="username/fc27-league"><label class="fl" for="gt">التوكن (Fine-grained، صلاحية Contents: Read and write)</label><input type="password" id="gt" dir="ltr" value="${esc(c.token||'')}"><p class="hint">اكتب التوكن مرة واحدة بس. بيتحفظ مشفر لكل الأدمنز بباسورد الدخول، ومحدش هيكتبه تاني. المستودع بيتحدد تلقائي.</p><div id="gs" class="hint" style="min-height:20px;font-size:13px;white-space:pre-line"></div><div class="form" style="padding:14px 0 0"><button class="btn" data-act="savecfg">حفظ</button><button class="btn g" data-act="test">اختبار الاتصال</button><button class="btn g" data-act="dl">تنزيل data.json</button><button class="btn g" data-act="close">إغلاق</button></div></div>`;$('sheet').hidden=false}
+  else if(a==='savecfg'){const tok=$('gt').value.trim(),rp=normRepo($('gr').value);try{localStorage.setItem('fc27-gh',JSON.stringify({repo:rp,token:tok}))}catch(x){}VT=tok;$('sheet').hidden=true;$('sheet').innerHTML='';if(tok&&await saveVault(tok))commit()}
   else if(a==='test'){
     const c={repo:normRepo($('gr').value),token:$('gt').value.trim()};
     try{localStorage.setItem('fc27-gh',JSON.stringify(c))}catch(x){}
@@ -492,10 +520,8 @@ document.addEventListener('click',async e=>{
     S.teams=S.teams.filter(t=>t.id!==ed.id);S.matches=S.matches.filter(x=>x.h!==ed.id&&x.a!==ed.id);S.players=(S.players||[]).filter(p=>p.t!==ed.id);
     $('sheet').hidden=true;$('sheet').innerHTML='';render();commit();
   }else if(a==='addp'){const n=$('pn').value.trim(),tt=$('pt').value;if(!n||!tt){toast('اكتب اسم اللاعب واختار فريقه');return}S.players.push({id:uid(),n,t:tt,g:0});render();commit()
-  }else if(a==='csend'){chatSendUI()
-  }else if(a==='cunlock'){chatUnlock()
-  }else if(a==='clock'){chatLock()
   }else if(a==='addn'){const nt=$('nt').value.trim(),nb=$('nb').value.trim();if(!nt){toast('اكتب عنوان الخبر');return}S.news.push({id:uid(),t:nt,b:nb,d:Date.now()});render();commit()
+  }else if(a==='kotog'){S.ko.open=!S.ko.open;render();commit();toast(S.ko.open?'الشجرة اتفتحت للزوار':'الشجرة اتقفلت')
   }else if(a==='spin'){spin()
   }else if(a==='spinreset'){sp.first=null;render()
   }else if(a==='addm'){
@@ -517,6 +543,10 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='pf'&&t.files[0]){readPhoto(t.files[0]);return}
   if(!admin)return;
+  if(t.dataset.kos!==undefined){S.ko.slots[Number(t.dataset.kos)]=t.value||null;render();commit();return}
+  if(t.dataset.kor){const [k,f]=t.dataset.kor.split(':');const o=S.ko.res[k]=S.ko.res[k]||{};o[f]=t.value===''?undefined:Math.max(0,parseInt(t.value,10)||0);render();commit();return}
+  if(t.dataset.kow){(S.ko.res[t.dataset.kow]=S.ko.res[t.dataset.kow]||{}).w=t.value||undefined;render();commit();return}
+  if(t.id==='kos'){S.ko.size=Number(t.value);S.ko.res={};render();commit();return}
   if(t.id==='mgs'||t.id==='wg'){mg=t.value;sp.first=null;render();return}
   if(t.dataset.id){
     const x=S.matches.find(m=>m.id===t.dataset.id);if(!x)return;
@@ -527,11 +557,11 @@ document.addEventListener('change',e=>{
 
 render();
 (async()=>{
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   await pullRemote();
   setInterval(pullRemote,30000);
-  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')login(false);if(e.key==='Enter'&&e.target.id==='cm')chatSendUI();if(e.key==='Enter'&&e.target.id==='cpw')chatUnlock()});
-  let want=false;try{want=sessionStorage.getItem('adm')==='1'}catch(e){}
-  setInterval(()=>{if(admin&&tab==='chat')chatLoad()},8000);
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')login(false)});
+  const want=remember.get();
   if(want)await login(true);
 })();
 </script>

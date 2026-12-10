@@ -123,7 +123,7 @@
    "ev": []
   }
  ],
- "rev": 432,
+ "rev": 433,
  "players": [
   {
    "id": "t50uc50",
@@ -172,7 +172,7 @@
  ],
  "ko": {
   "open": false,
-  "size": 16,
+  "size": 8,
   "slots": [],
   "res": {}
  }

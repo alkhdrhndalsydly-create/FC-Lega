@@ -97,20 +97,20 @@
    "g": "A",
    "h": "fm3evxa",
    "a": "fask171",
-   "s1": 3,
-   "s2": 7,
-   "done": false,
+   "s1": 4,
+   "s2": 6,
+   "done": true,
    "ev": [
     "t50uc50",
     "t50uc50",
     "t50uc50",
     "t50uc50",
     "t50uc50",
+    "pxcx8d0",
+    "pxcx8d0",
+    "pxcx8d0",
     "t50uc50",
-    "pxcx8d0",
-    "pxcx8d0",
-    "pxcx8d0",
-    "t50uc50"
+    "pxcx8d0"
    ]
   },
   {
@@ -134,7 +134,7 @@
    "ev": []
   }
  ],
- "rev": 459,
+ "rev": 462,
  "players": [
   {
    "id": "t50uc50",

@@ -144,7 +144,7 @@
    "a": "uezhk6n",
    "s1": 0,
    "s2": 3,
-   "done": false,
+   "done": true,
    "ev": [
     "b3c8u10",
     "b3c8u10",
@@ -152,7 +152,7 @@
    ]
   }
  ],
- "rev": 485,
+ "rev": 487,
  "players": [
   {
    "id": "t50uc50",
@@ -176,7 +176,7 @@
    "id": "b3c8u10",
    "n": "Malik",
    "t": "uezhk6n",
-   "g": 3
+   "g": 2
   },
   {
    "id": "witw3f3",

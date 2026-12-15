@@ -120,7 +120,7 @@
    "a": "9qkwvhd",
    "s1": 6,
    "s2": 7,
-   "done": false,
+   "done": true,
    "ev": [
     "59wkui3",
     "59wkui3",
@@ -138,7 +138,7 @@
    ]
   }
  ],
- "rev": 521,
+ "rev": 522,
  "players": [
   {
    "id": "t50uc50",

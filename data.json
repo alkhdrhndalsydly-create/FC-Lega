@@ -170,9 +170,19 @@
    "s2": null,
    "done": false,
    "ev": []
+  },
+  {
+   "id": "hotmjbs",
+   "g": "A",
+   "h": "79kjctn",
+   "a": "9qkwvhd",
+   "s1": null,
+   "s2": null,
+   "done": false,
+   "ev": []
   }
  ],
- "rev": 529,
+ "rev": 530,
  "players": [
   {
    "id": "t50uc50",

@@ -93,27 +93,6 @@
  ],
  "matches": [
   {
-   "id": "y34kv3p",
-   "g": "A",
-   "h": "fm3evxa",
-   "a": "fask171",
-   "s1": 4,
-   "s2": 6,
-   "done": true,
-   "ev": [
-    "t50uc50",
-    "t50uc50",
-    "t50uc50",
-    "t50uc50",
-    "t50uc50",
-    "pxcx8d0",
-    "pxcx8d0",
-    "pxcx8d0",
-    "t50uc50",
-    "pxcx8d0"
-   ]
-  },
-  {
    "id": "2f18l32",
    "g": "A",
    "h": "79kjctn",
@@ -162,7 +141,7 @@
    "ev": []
   }
  ],
- "rev": 491,
+ "rev": 492,
  "players": [
   {
    "id": "t50uc50",

@@ -119,9 +119,11 @@
    "h": "79kjctn",
    "a": "9qkwvhd",
    "s1": 0,
-   "s2": 0,
+   "s2": 1,
    "done": false,
-   "ev": []
+   "ev": [
+    "59wkui3"
+   ]
   },
   {
    "id": "bhhlojg",
@@ -134,7 +136,7 @@
    "ev": []
   }
  ],
- "rev": 466,
+ "rev": 467,
  "players": [
   {
    "id": "t50uc50",

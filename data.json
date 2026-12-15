@@ -118,9 +118,9 @@
    "g": "A",
    "h": "79kjctn",
    "a": "9qkwvhd",
-   "s1": 5,
+   "s1": 6,
    "s2": 7,
-   "done": false,
+   "done": true,
    "ev": [
     "59wkui3",
     "59wkui3",
@@ -129,6 +129,7 @@
     "59wkui3",
     "59wkui3",
     "59wkui3",
+    "vt4wa8p",
     "vt4wa8p",
     "vt4wa8p",
     "vt4wa8p",
@@ -147,7 +148,7 @@
    "ev": []
   }
  ],
- "rev": 480,
+ "rev": 482,
  "players": [
   {
    "id": "t50uc50",

@@ -143,12 +143,14 @@
    "h": "zxn3mo5",
    "a": "uezhk6n",
    "s1": 0,
-   "s2": 0,
+   "s2": 1,
    "done": false,
-   "ev": []
+   "ev": [
+    "b3c8u10"
+   ]
   }
  ],
- "rev": 482,
+ "rev": 483,
  "players": [
   {
    "id": "t50uc50",

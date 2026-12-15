@@ -93,44 +93,6 @@
  ],
  "matches": [
   {
-   "id": "2f18l32",
-   "g": "A",
-   "h": "79kjctn",
-   "a": "9qkwvhd",
-   "s1": 6,
-   "s2": 7,
-   "done": true,
-   "ev": [
-    "59wkui3",
-    "59wkui3",
-    "59wkui3",
-    "59wkui3",
-    "59wkui3",
-    "59wkui3",
-    "59wkui3",
-    "vt4wa8p",
-    "vt4wa8p",
-    "vt4wa8p",
-    "vt4wa8p",
-    "vt4wa8p",
-    "vt4wa8p"
-   ]
-  },
-  {
-   "id": "bhhlojg",
-   "g": "A",
-   "h": "zxn3mo5",
-   "a": "uezhk6n",
-   "s1": 0,
-   "s2": 3,
-   "done": true,
-   "ev": [
-    "b3c8u10",
-    "b3c8u10",
-    "b3c8u10"
-   ]
-  },
-  {
    "id": "6qttedx",
    "g": "A",
    "h": "79kjctn",
@@ -141,7 +103,7 @@
    "ev": []
   }
  ],
- "rev": 492,
+ "rev": 494,
  "players": [
   {
    "id": "t50uc50",

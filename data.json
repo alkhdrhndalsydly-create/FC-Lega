@@ -142,9 +142,9 @@
    "g": "A",
    "h": "zxn3mo5",
    "a": "uezhk6n",
-   "s1": null,
+   "s1": 0,
    "s2": 3,
-   "done": false,
+   "done": true,
    "ev": [
     "b3c8u10",
     "b3c8u10",
@@ -152,7 +152,7 @@
    ]
   }
  ],
- "rev": 526,
+ "rev": 527,
  "players": [
   {
    "id": "t50uc50",

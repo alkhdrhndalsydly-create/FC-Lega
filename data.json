@@ -138,16 +138,6 @@
    ]
   },
   {
-   "id": "0d7kux4",
-   "g": "A",
-   "h": "uezhk6n",
-   "a": "fask171",
-   "s1": null,
-   "s2": null,
-   "done": false,
-   "ev": []
-  },
-  {
    "id": "sg9m2xb",
    "g": "A",
    "h": "zxn3mo5",
@@ -168,7 +158,7 @@
    "ev": []
   }
  ],
- "rev": 532,
+ "rev": 533,
  "players": [
   {
    "id": "t50uc50",

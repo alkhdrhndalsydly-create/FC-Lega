@@ -101,12 +101,6 @@
    "s2": 6,
    "done": true,
    "ev": [
-    "t50uc50",
-    "t50uc50",
-    "t50uc50",
-    "t50uc50",
-    "t50uc50",
-    "t50uc50",
     "pxcx8d0",
     "pxcx8d0",
     "pxcx8d0",
@@ -183,14 +177,8 @@
    "ev": []
   }
  ],
- "rev": 567,
+ "rev": 572,
  "players": [
-  {
-   "id": "t50uc50",
-   "n": "Eyad",
-   "t": "fask171",
-   "g": 0
-  },
   {
    "id": "59wkui3",
    "n": "Mostafa",

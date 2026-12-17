@@ -177,7 +177,7 @@
    "ev": []
   }
  ],
- "rev": 572,
+ "rev": 573,
  "players": [
   {
    "id": "59wkui3",
@@ -207,6 +207,12 @@
    "id": "pxcx8d0",
    "n": "Adam",
    "t": "fm3evxa",
+   "g": 0
+  },
+  {
+   "id": "h1he9ep",
+   "n": "Eyad",
+   "t": "fask171",
    "g": 0
   }
  ],

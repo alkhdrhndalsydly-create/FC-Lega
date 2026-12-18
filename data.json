@@ -210,7 +210,7 @@
    ]
   }
  ],
- "rev": 631,
+ "rev": 633,
  "players": [
   {
    "id": "59wkui3",
@@ -240,7 +240,7 @@
    "id": "h1he9ep",
    "n": "Eyad",
    "t": "fask171",
-   "g": 5
+   "g": 6
   },
   {
    "id": "p0blvn1",
@@ -265,7 +265,7 @@
  ],
  "ko": {
   "open": false,
-  "size": 8,
+  "size": 64,
   "slots": [
    "79kjctn",
    "fask171",

@@ -210,7 +210,7 @@
    ]
   }
  ],
- "rev": 634,
+ "rev": 635,
  "players": [
   {
    "id": "59wkui3",
@@ -268,7 +268,7 @@
   "size": 8,
   "slots": [
    "79kjctn",
-   "fask171",
+   null,
    "uezhk6n",
    "9qkwvhd",
    "fm3evxa",

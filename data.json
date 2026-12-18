@@ -152,7 +152,7 @@
    "a": "fask171",
    "s1": 9,
    "s2": 10,
-   "done": false,
+   "done": true,
    "ev": [
     "b3c8u10",
     "b3c8u10",
@@ -191,12 +191,15 @@
    "h": "79kjctn",
    "a": "9qkwvhd",
    "s1": null,
-   "s2": null,
+   "s2": 2,
    "done": false,
-   "ev": []
+   "ev": [
+    "59wkui3",
+    "59wkui3"
+   ]
   }
  ],
- "rev": 605,
+ "rev": 608,
  "players": [
   {
    "id": "59wkui3",

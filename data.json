@@ -176,21 +176,6 @@
    ]
   },
   {
-   "id": "momlseb",
-   "g": "A",
-   "h": "zxn3mo5",
-   "a": "fm3evxa",
-   "s1": 3,
-   "s2": 1,
-   "done": true,
-   "ev": [
-    "pxcx8d0",
-    "p0blvn1",
-    "p0blvn1",
-    "p0blvn1"
-   ]
-  },
-  {
    "id": "k9ufvbj",
    "g": "A",
    "h": "79kjctn",
@@ -245,7 +230,7 @@
    "ev": []
   }
  ],
- "rev": 652,
+ "rev": 653,
  "players": [
   {
    "id": "59wkui3",

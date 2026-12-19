@@ -206,7 +206,7 @@
    "ev": []
   }
  ],
- "rev": 686,
+ "rev": 693,
  "players": [
   {
    "id": "59wkui3",
@@ -230,7 +230,7 @@
    "id": "pxcx8d0",
    "n": "Adam",
    "t": "fm3evxa",
-   "g": 0
+   "g": 1
   },
   {
    "id": "h1he9ep",
@@ -242,7 +242,7 @@
    "id": "1kluhb6",
    "n": "Waleed",
    "t": "0zi6qut",
-   "g": 0
+   "g": 6
   }
  ],
  "news": [

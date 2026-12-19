@@ -223,19 +223,9 @@
    "s2": null,
    "done": false,
    "ev": []
-  },
-  {
-   "id": "40pa8gi",
-   "g": "A",
-   "h": "79kjctn",
-   "a": "uezhk6n",
-   "s1": null,
-   "s2": null,
-   "done": false,
-   "ev": []
   }
  ],
- "rev": 648,
+ "rev": 649,
  "players": [
   {
    "id": "59wkui3",

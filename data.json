@@ -214,8 +214,8 @@
    "g": "A",
    "h": "zxn3mo5",
    "a": "fm3evxa",
-   "s1": null,
-   "s2": 7,
+   "s1": 1,
+   "s2": 8,
    "done": false,
    "ev": [
     "pxcx8d0",
@@ -224,11 +224,13 @@
     "pxcx8d0",
     "pxcx8d0",
     "pxcx8d0",
+    "pxcx8d0",
+    "p0blvn1",
     "pxcx8d0"
    ]
   }
  ],
- "rev": 663,
+ "rev": 665,
  "players": [
   {
    "id": "59wkui3",

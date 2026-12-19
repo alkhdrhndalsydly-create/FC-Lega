@@ -141,7 +141,7 @@
    ]
   }
  ],
- "rev": 772,
+ "rev": 773,
  "players": [
   {
    "id": "59wkui3",
@@ -172,6 +172,12 @@
    "n": "Malek",
    "t": "cddeioj",
    "g": 12
+  },
+  {
+   "id": "f8zlcg3",
+   "n": "Eyad",
+   "t": "e59zthm",
+   "g": 0
   }
  ],
  "news": [

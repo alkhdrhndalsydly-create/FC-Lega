@@ -180,11 +180,12 @@
    "g": "A",
    "h": "zxn3mo5",
    "a": "fm3evxa",
-   "s1": null,
+   "s1": 1,
    "s2": 1,
    "done": false,
    "ev": [
-    "pxcx8d0"
+    "pxcx8d0",
+    "p0blvn1"
    ]
   },
   {
@@ -232,7 +233,7 @@
    "ev": []
   }
  ],
- "rev": 644,
+ "rev": 645,
  "players": [
   {
    "id": "59wkui3",

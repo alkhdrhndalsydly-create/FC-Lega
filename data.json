@@ -254,7 +254,7 @@
    "ev": []
   }
  ],
- "rev": 880,
+ "rev": 882,
  "players": [
   {
    "id": "59wkui3",
@@ -311,9 +311,9 @@
   "open": false,
   "size": 8,
   "slots": [
+   null,
+   null,
    "cddeioj",
-   null,
-   null,
    null,
    null,
    null,
